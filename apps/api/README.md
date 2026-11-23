@@ -124,3 +124,47 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Fluxo de pedidos local
+
+A partir da raiz do monorepo, copie `.env.example` para `.env` se ainda não tiver um arquivo de configuração. A URL padrão usa o PostgreSQL do Docker Compose.
+
+```sh
+docker compose up -d --wait postgres
+pnpm install
+pnpm --filter api db:generate
+pnpm --filter api db:migrate
+pnpm --filter api db:seed
+pnpm dev
+```
+
+A API expõe `GET /catalog`, `GET /tables` e `POST /service-sessions`.
+O seed carrega os produtos e mesas de demonstração. Uma mesa com atendimento
+aberto aparece como ocupada. O encerramento de atendimentos ainda não faz parte
+do fluxo.
+
+Para rodar os testes de persistência, aplique a migration e o seed em um banco
+de teste e forneça a URL em `TEST_DATABASE_URL` ao rodar
+`pnpm --filter api test:e2e`.
+
+O fluxo do garçom consulta `GET /open-tabs/:number` antes de selecionar
+uma comanda. O seed disponibiliza as comandas abertas 101, 102 e 103
+para demonstração. A operação de abertura pela portaria será implementada
+com o fluxo próprio da portaria.
+
+## Funcionários e acesso
+
+Aplique as migrations e gere o cliente Prisma. No ambiente local, cadastre
+o primeiro gerente pelo terminal. A senha fica oculta durante a digitação.
+
+```bash
+read -r -p 'Usuário do gerente: ' RMS_MANAGER_USERNAME
+read -rs -p 'Senha do gerente: ' RMS_MANAGER_PASSWORD
+RMS_MANAGER_USERNAME="$RMS_MANAGER_USERNAME" RMS_MANAGER_PASSWORD="$RMS_MANAGER_PASSWORD" pnpm --filter api identity:bootstrap
+unset RMS_MANAGER_USERNAME RMS_MANAGER_PASSWORD
+```
+
+Para redefinir a senha, execute o mesmo comando com o usuário do gerente existente. A redefinição encerra as sessões desse gerente.
+
+Acesse `/login` e use o painel `/operacao` para cadastrar funcionários
+com uma ou mais funções.
