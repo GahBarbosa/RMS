@@ -6,3 +6,8 @@ dist
 !.env.example
 coverage
 *.log
+
+/apps/api/src/generated/prisma/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
