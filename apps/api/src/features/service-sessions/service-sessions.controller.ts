@@ -1,21 +1,16 @@
-import { Body, Controller, Post } from "@nestjs/common";
-import { CreateServiceSessionDto } from "./dto/create-service-session.dto.js";
+import type { Request } from "express";
+import { Access } from '../identity/access.guard.js';
+import { Body, Controller, Post, Req } from '@nestjs/common';
+import { CreateServiceSessionDto } from './dto/create-service-session.dto.js';
+import { ServiceSessionsService } from './service-sessions.service.js';
 
-@Controller("service-sessions")
+@Controller('service-sessions')
+@Access(['WAITER'])
 export class ServiceSessionsController {
-  @Post()
-  create(@Body() dto: CreateServiceSessionDto) {
-    console.log("Service session recebida:", dto);
+  constructor(private readonly service: ServiceSessionsService) {}
 
-    return {
-      id: crypto.randomUUID(),
-      status: "OPEN",
-      tableId: dto.tableId,
-      tabs: dto.tabs.map((tab) => ({
-        id: crypto.randomUUID(),
-        number: tab.number,
-      })),
-      createdAt: new Date().toISOString(),
-    };
+  @Post()
+  create(@Body() dto: CreateServiceSessionDto, @Req() request: Request & { rmsEmployee?: { id: string; name: string } }) {
+    return this.service.create(dto, request.rmsEmployee);
   }
 }

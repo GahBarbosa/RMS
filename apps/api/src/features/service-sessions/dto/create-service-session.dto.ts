@@ -1,76 +1,124 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
+  IsIn,
   IsInt,
-  IsOptional,
   IsString,
   IsUUID,
+  Matches,
+  Max,
+  MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
-} from "class-validator";
-import { Type } from "class-transformer";
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
-export class OrderItemParticipantDto {
-  @IsString()
-  tabNumber: string;
-
-  @IsInt()
-  @Min(0)
-  amountInCents: number;
-}
+const id = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
+const tabNumber = /^\d{1,6}$/;
 
 export class OrderItemModifierDto {
-  @IsString()
+  @Matches(id)
   groupId: string;
 
-  @IsString()
+  @Matches(id)
   optionId: string;
 }
 
+export class OrderItemIngredientDto {
+  @Matches(id)
+  ingredientId: string;
+
+  @IsIn(['ADD', 'REMOVE'])
+  action: 'ADD' | 'REMOVE';
+
+  @ValidateIf(
+    (item: OrderItemIngredientDto) =>
+      item.action === 'ADD' || item.quantity !== undefined,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  quantity?: number;
+}
+
 export class CreateOrderItemDto {
-  @IsString()
+  @Matches(id)
   productId: string;
+
+  @ValidateIf((item: CreateOrderItemDto) => item.variantId !== undefined)
+  @Matches(id)
+  variantId?: string;
+
+  @ValidateIf((item: CreateOrderItemDto) => item.containerId !== undefined)
+  @Matches(id)
+  containerId?: string;
 
   @IsInt()
   @Min(1)
+  @Max(9999)
   quantity: number;
 
-  @IsString()
+  @ValidateIf((item: CreateOrderItemDto) => item.allocations !== undefined)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(9999)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(9999, { each: true })
+  allocations?: number[];
+
+  @Matches(tabNumber)
   requestedBy: string;
 
   @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => OrderItemParticipantDto)
-  participants: OrderItemParticipantDto[];
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @Matches(tabNumber, { each: true })
+  participants: string[];
 
   @IsArray()
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => OrderItemModifierDto)
   modifiers: OrderItemModifierDto[];
 
   @IsArray()
-  @IsString({ each: true })
-  removedIngredients: string[];
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => OrderItemIngredientDto)
+  ingredients: OrderItemIngredientDto[];
 
-  @IsOptional()
+  @ValidateIf((item: CreateOrderItemDto) => item.notes !== undefined)
   @IsString()
+  @MaxLength(500)
   notes?: string;
 }
 
 export class CreateTabDto {
-  @IsString()
+  @Matches(tabNumber)
   number: string;
 
   @IsArray()
+  @ArrayMaxSize(200)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];
 }
 
 export class CreateServiceSessionDto {
-  @IsString()
+  @IsUUID('4')
+  requestId: string;
+
+  @Matches(id)
   tableId: string;
 
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => CreateTabDto)
   tabs: CreateTabDto[];

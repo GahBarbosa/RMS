@@ -1,0 +1,454 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id       String    @id
+  name     String
+  products Product[]
+}
+
+model Product {
+  active         Boolean             @default(true)
+  station        Station             @default(KITCHEN)
+  id             String              @id
+  name           String
+  description    String?
+  image          String
+  priceInCents   Int
+  categoryId     String
+  category       Category            @relation(fields: [categoryId], references: [id])
+  variants       Variant[]
+  containers     Container[]
+  ingredients    ProductIngredient[]
+  modifierGroups ModifierGroup[]
+  items          OrderItem[]
+}
+
+model Variant {
+  id                String      @id
+  name              String
+  priceDeltaInCents Int
+  productId         String
+  product           Product     @relation(fields: [productId], references: [id])
+  items             OrderItem[]
+
+  @@index([productId])
+}
+
+model Container {
+  id       String      @id
+  name     String
+  products Product[]
+  items    OrderItem[]
+}
+
+model Ingredient {
+  active   Boolean               @default(true)
+  id       String                @id
+  name     String
+  products ProductIngredient[]
+  items    OrderItemIngredient[]
+}
+
+model ProductIngredient {
+  productId    String
+  ingredientId String
+  standard     Boolean
+  removable    Boolean
+  addonInCents Int?
+  product      Product    @relation(fields: [productId], references: [id])
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@id([productId, ingredientId])
+}
+
+model ModifierGroup {
+  id            String           @id
+  name          String
+  minSelections Int
+  maxSelections Int
+  options       ModifierOption[]
+  products      Product[]
+}
+
+model ModifierOption {
+  groupId           String
+  id                String
+  name              String
+  priceDeltaInCents Int
+  group             ModifierGroup       @relation(fields: [groupId], references: [id])
+  items             OrderItemModifier[]
+
+  @@id([groupId, id])
+}
+
+model RestaurantTable {
+  reservedSchedule ScheduleEntry[] @relation("ScheduleTables")
+  schedule ScheduleEntry[]
+  id       String           @id
+  name     String
+  sector   String
+  sessions ServiceSession[]
+}
+
+model ServiceSession {
+  id          String          @id @default(uuid()) @db.Uuid
+  requestId   String          @unique @db.Uuid
+  requestHash String
+  tableId     String
+  table       RestaurantTable @relation(fields: [tableId], references: [id])
+  tableName   String
+  createdAt   DateTime        @default(now())
+  closedAt    DateTime?
+  tabs        Tab[]
+  orders      Order[]
+
+  @@index([tableId, closedAt])
+}
+
+model Tab {
+  customerName String?
+  customerPhone String?
+  payment   TabPayment?
+  id        String                 @id @default(uuid()) @db.Uuid
+  sessionId String                 @db.Uuid
+  number    String
+  session   ServiceSession         @relation(fields: [sessionId], references: [id])
+  items     OrderItem[]
+  shares    OrderItemParticipant[]
+
+  @@index([sessionId, number])
+  @@index([number])
+}
+
+model Order {
+  createdById String? @db.Uuid
+  createdByName String?
+  createdBy Employee? @relation(fields: [createdById], references: [id])
+  requestId   String         @unique @db.Uuid
+  requestHash String
+  id          String         @id @default(uuid()) @db.Uuid
+  sessionId   String         @db.Uuid
+  session     ServiceSession @relation(fields: [sessionId], references: [id])
+  createdAt   DateTime       @default(now())
+  items       OrderItem[]
+
+  @@index([sessionId])
+}
+
+model OrderItem {
+  canceledAt DateTime?
+  canceledById String? @db.Uuid
+  canceledBy Employee? @relation(fields: [canceledById], references: [id])
+  cancellationReason String?
+  productionStatus ProductionStatus       @default(PENDING)
+  station          Station                @default(KITCHEN)
+  completedAt      DateTime?
+  id               String                 @id @default(uuid()) @db.Uuid
+  orderId          String                 @db.Uuid
+  requestedById    String                 @db.Uuid
+  productId        String
+  productName      String
+  variantId        String?
+  variantName      String?
+  containerId      String?
+  containerName    String?
+  quantity         Int
+  unitPriceInCents Int
+  notes            String?
+  order            Order                  @relation(fields: [orderId], references: [id])
+  requestedBy      Tab                    @relation(fields: [requestedById], references: [id])
+  product          Product                @relation(fields: [productId], references: [id])
+  variant          Variant?               @relation(fields: [variantId], references: [id])
+  container        Container?             @relation(fields: [containerId], references: [id])
+  ingredients      OrderItemIngredient[]
+  modifiers        OrderItemModifier[]
+  participants     OrderItemParticipant[]
+
+  @@index([orderId])
+  @@index([requestedById])
+}
+
+enum IngredientAction {
+  ADD
+  REMOVE
+}
+
+model OrderItemIngredient {
+  itemId         String           @db.Uuid
+  ingredientId   String
+  ingredientName String
+  action         IngredientAction
+  quantity       Int?
+  priceInCents   Int
+  item           OrderItem        @relation(fields: [itemId], references: [id])
+  ingredient     Ingredient       @relation(fields: [ingredientId], references: [id])
+
+  @@id([itemId, ingredientId, action])
+}
+
+model OrderItemModifier {
+  itemId            String         @db.Uuid
+  groupId           String
+  optionId          String
+  groupName         String
+  optionName        String
+  priceDeltaInCents Int
+  item              OrderItem      @relation(fields: [itemId], references: [id])
+  option            ModifierOption @relation(fields: [groupId, optionId], references: [groupId, id])
+
+  @@id([itemId, groupId, optionId])
+}
+
+model OrderItemParticipant {
+  itemId        String    @db.Uuid
+  tabId         String    @db.Uuid
+  amountInCents Int
+  item          OrderItem @relation(fields: [itemId], references: [id])
+  tab           Tab       @relation(fields: [tabId], references: [id])
+
+  @@id([itemId, tabId])
+  @@index([tabId])
+}
+
+model RegisteredTab {
+  customerId String? @db.Uuid
+  customer Customer? @relation(fields: [customerId], references: [id])
+  receipts PaymentReceipt[]
+  customerName String?
+  customerPhone String?
+  payments TabPayment[]
+  number   String       @id
+  openedAt DateTime     @default(now())
+  closedAt DateTime?
+  @@index([customerId])
+}
+
+enum EmployeeRole {
+  STOCK
+  CASHIER
+  MANAGER
+  RECEPTION
+  WAITER
+  BAR
+  KITCHEN
+}
+
+model Employee {
+  stockCounts StockDailyCount[]
+  creditClosures CustomerDebt[]
+  debtReceipts CustomerDebtReceipt[]
+  scheduledEntries ScheduleEntry[] @relation("ScheduleCreated")
+  updatedEntries ScheduleEntry[] @relation("ScheduleUpdated")
+  receipts PaymentReceipt[]
+  orders Order[]
+  cancellations OrderItem[]
+  payments       TabPayment[]
+  stockMovements StockMovement[]
+  id             String            @id @default(uuid()) @db.Uuid
+  name           String
+  username       String            @unique
+  passwordHash   String
+  roles          EmployeeRole[]
+  sessions       EmployeeSession[]
+}
+
+model EmployeeSession {
+  tokenHash  String   @id
+  employeeId String   @db.Uuid
+  expiresAt  DateTime
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+enum Station {
+  BAR
+  KITCHEN
+}
+
+enum ProductionStatus {
+  PENDING
+  PREPARING
+  READY
+  DELIVERED
+}
+
+model StockItem {
+  counts StockDailyCount[]
+  id        String          @id @default(uuid()) @db.Uuid
+  name      String          @unique
+  unit      String
+  quantity  Int             @default(0)
+  minimum   Int             @default(0)
+  movements StockMovement[]
+}
+
+model StockMovement {
+  requestId String? @unique @db.Uuid
+  id         String    @id @default(uuid()) @db.Uuid
+  itemId     String    @db.Uuid
+  employeeId String    @db.Uuid
+  delta      Int
+  reason     String
+  createdAt  DateTime  @default(now())
+  item       StockItem @relation(fields: [itemId], references: [id])
+  employee   Employee  @relation(fields: [employeeId], references: [id])
+
+  @@index([itemId, createdAt])
+}
+
+enum PaymentMethod {
+  CASH
+  PIX
+  DEBIT
+  CREDIT
+}
+
+model TabPayment {
+  customerId String? @db.Uuid
+  customer Customer? @relation(fields: [customerId], references: [id])
+  debt CustomerDebt?
+  customerName  String?
+  customerPhone String?
+  openedAt      DateTime?
+  tableName     String?
+  itemsSnapshot Json          @default("[]")
+  id            String        @id @default(uuid()) @db.Uuid
+  number        String
+  tabId         String?       @unique @db.Uuid
+  employeeId    String        @db.Uuid
+  amountInCents Int
+  method        PaymentMethod
+  paidAt        DateTime      @default(now())
+  registeredTab RegisteredTab @relation(fields: [number], references: [number])
+  tab           Tab?          @relation(fields: [tabId], references: [id])
+  employee      Employee      @relation(fields: [employeeId], references: [id])
+
+  @@index([customerId, paidAt])
+  @@index([number, paidAt])
+  @@index([customerPhone])
+}
+
+
+model PaymentReceipt {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  number String
+  openedAt DateTime
+  amountInCents Int
+  remainingInCents Int
+  closed Boolean
+  method PaymentMethod
+  employeeId String @db.Uuid
+  createdAt DateTime @default(now())
+  registeredTab RegisteredTab @relation(fields: [number], references: [number])
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([number, openedAt])
+}
+
+enum ScheduleKind {
+  RESERVATION
+  APPOINTMENT
+  EVENT
+}
+
+enum ScheduleStatus {
+  PLANNED
+  CONFIRMED
+  COMPLETED
+  CANCELED
+}
+
+model ScheduleEntry {
+  id String @id @default(uuid()) @db.Uuid
+  kind ScheduleKind
+  status ScheduleStatus @default(PLANNED)
+  title String
+  customerName String?
+  customerPhone String?
+  guestCount Int?
+  tableCount Int?
+  sectors String[] @default([])
+  reservedTables RestaurantTable[] @relation("ScheduleTables")
+  tableId String?
+  table RestaurantTable? @relation(fields: [tableId], references: [id])
+  startsAt DateTime
+  endsAt DateTime
+  notes String?
+  createdById String @db.Uuid
+  updatedById String @db.Uuid
+  createdBy Employee @relation("ScheduleCreated", fields: [createdById], references: [id])
+  updatedBy Employee @relation("ScheduleUpdated", fields: [updatedById], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt, endsAt])
+  @@index([tableId, startsAt])
+}
+
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  phone String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tabs RegisteredTab[]
+  closings TabPayment[]
+  debts CustomerDebt[]
+  @@index([name])
+}
+
+model CustomerDebt {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  customerId String @db.Uuid
+  closingId String @unique @db.Uuid
+  employeeId String @db.Uuid
+  amountInCents Int
+  paidInCents Int @default(0)
+  createdAt DateTime @default(now())
+  customer Customer @relation(fields: [customerId], references: [id])
+  closing TabPayment @relation(fields: [closingId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+  receipts CustomerDebtReceipt[]
+  @@index([customerId, createdAt])
+}
+
+model CustomerDebtReceipt {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  debtId String @db.Uuid
+  employeeId String @db.Uuid
+  amountInCents Int
+  method PaymentMethod
+  createdAt DateTime @default(now())
+  debt CustomerDebt @relation(fields: [debtId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+  @@index([debtId, createdAt])
+}
+
+model StockDailyCount {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  itemId String @db.Uuid
+  employeeId String @db.Uuid
+  day DateTime @db.Date
+  previousQuantity Int
+  countedQuantity Int
+  difference Int
+  notes String
+  createdAt DateTime @default(now())
+  item StockItem @relation(fields: [itemId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+  @@unique([itemId, day])
+  @@index([day])
+}

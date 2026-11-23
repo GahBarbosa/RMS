@@ -1,3 +1,7 @@
+import { DailyCountController } from "./features/stock/daily-count.controller.js";
+import { CustomersController } from "./features/customers/customers.controller.js";
+import { ScheduleController } from "./features/reception/schedule.controller.js";
+import { ScheduleService } from "./features/reception/schedule.service.js";
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
@@ -5,11 +9,16 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ServiceSessionsModule } from './features/service-sessions/service-sessions.module.js';
 
+import { IdentityModule } from './features/identity/identity.module.js';
+import { OperationsController } from './features/operations/operations.controller.js';
+import { AvailabilityController } from './features/checkout/availability.controller.js';
+import { CheckoutController } from './features/checkout/checkout.controller.js';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'] }),
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
     // then run `npx @nestjs/observe link` to write your key pair into .env.
@@ -19,8 +28,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'api',
     }),
     ServiceSessionsModule,
+    IdentityModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [DailyCountController, CustomersController, AppController, OperationsController, AvailabilityController, CheckoutController, ScheduleController],
+  providers: [AppService, ScheduleService],
 })
 export class AppModule {}
