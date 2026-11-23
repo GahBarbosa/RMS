@@ -1,0 +1,54 @@
+.checkout-statement .checkout-identity { margin-bottom: 22px; }
+.checkout-statement .checkout-identity h2,
+.checkout-modal .checkout-statement .checkout-identity h2 { margin: 0; font-size: clamp(28px, 4vw, 32px); font-weight: 400; letter-spacing: -.035em; line-height: 1.3; color: var(--ui-text); }
+.checkout-statement .checkout-identity h2 strong { font-weight: 600; }
+.checkout-statement .checkout-identity .checkout-customer-meta { margin: 6px 0 0; font-size: 12px; color: var(--ui-muted); }
+.checkout-statement .ri-form .checkout-payment-methods,
+.checkout-modal .checkout-statement .ri-form .checkout-payment-methods { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0; margin: 0; border: 0; }
+.checkout-statement .checkout-payment-methods legend { font-size: 12px; font-weight: 400; color: var(--ui-muted); margin-bottom: 6px; }
+.checkout-statement .ri-form .checkout-payment-methods label,
+.checkout-modal .checkout-statement .ri-form .checkout-payment-methods label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; min-height: 32px; background: transparent; border: 0; font-size: 12px; font-weight: 400; color: var(--ui-muted); cursor: pointer; }
+.checkout-statement .checkout-payment-methods label:has(input:checked) { color: var(--ui-text); }
+.checkout-statement .checkout-payment-methods input { width: 14px; height: 14px; margin: 0; accent-color: var(--ui-ring); }
+@media (pointer: coarse) {
+  .checkout-statement .ri-form .checkout-payment-methods label,
+  .checkout-modal .checkout-statement .ri-form .checkout-payment-methods label { min-height: 44px; }
+}
+
+.checkout-statement .checkout-price-row { display: flex; align-items: baseline; gap: 8px; }
+.checkout-price-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.checkout-price-dots { flex: 1; min-width: 16px; border-bottom: 1px dotted var(--ui-muted); }
+.checkout-price-value { flex-shrink: 0; margin-left: auto; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.checkout-statement .checkout-price-total { margin-block: 20px; font-size: 18px; color: var(--ui-text); }
+.checkout-price-total strong { font-weight: 500; }
+
+.checkout-total-separator { border: 0; border-top: 1px solid var(--ui-border); margin: 20px 0 0; }
+
+.checkout-statement .checkout-products-title { margin: 0 0 12px; font-size: 12px; font-weight: 500; color: var(--ui-muted); }
+
+.checkout-payment-modal .checkout-modal-header { padding-right: 38px; }
+.checkout-payment-modal .checkout-modal-header .dashboard-eyebrow { font-size: 10px; margin: 0; }
+.checkout-payment-modal .checkout-modal-header > button { position: absolute; top: 18px; right: 18px; }
+.checkout-payment-modal .checkout-statement.ri-employees { margin-top: 8px; }
+.checkout-payment-modal .checkout-identity { padding-right: 24px; }
+.checkout-statement .checkout-products-title,
+.checkout-statement .checkout-payment-methods legend { font-size: 14px; font-weight: 500; color: var(--ui-text); }
+
+.checkout-customer-data { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin-bottom: 28px; font-size: 12px; }
+.checkout-customer-data dt { color: var(--ui-muted); margin-bottom: 4px; }
+.checkout-customer-data dd { color: var(--ui-text); overflow-wrap: anywhere; }
+.checkout-statement .checkout-item-trigger { display: flex; width: 100%; padding: 2px 0; text-align: left; color: var(--ui-text); background: transparent; border: 0; font-size: 13px; font-weight: 400; cursor: pointer; }
+.checkout-statement .checkout-item-trigger:hover { color: var(--ui-muted); }
+.checkout-item-details { padding: 12px 0; font-size: 12px; color: var(--ui-muted); }
+.checkout-item-details p { margin-bottom: 8px; }
+.checkout-cancel-item { margin-top: 12px; }
+.checkout-cancel-item label, .checkout-partial-amount { display: grid; gap: 8px; font-size: 12px; }
+.checkout-cancel-item input, .checkout-partial-amount input { min-height: 40px; background: var(--ui-bg); border: 1px solid var(--ui-border); padding: 8px; color: var(--ui-text); }
+.checkout-cancel-item button, .checkout-statement .checkout-text-action { min-height: 32px; padding: 4px 0; background: transparent; border: 0; font-size: 11px; font-weight: 400; color: var(--ui-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.checkout-cancel-item button:hover, .checkout-text-action:hover { color: var(--ui-text); }
+.checkout-statement button:disabled { opacity: .5; cursor: default; }
+.checkout-payment-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.checkout-payment-heading h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--ui-text); }
+.checkout-payment-summary { display: grid; gap: 12px; font-size: 13px; margin-bottom: 24px; }
+.checkout-payment-summary > ul { color: var(--ui-muted); font-size: 12px; }
+.checkout-partial-amount small { color: var(--ui-muted); }

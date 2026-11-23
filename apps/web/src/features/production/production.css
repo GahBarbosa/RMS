@@ -1,0 +1,59 @@
+.kds { min-height: calc(100dvh - 110px); padding: 18px 22px; color: var(--ui-text); background: var(--ui-bg); }
+.kds-title { display:flex; align-items:center; gap:12px; color:var(--ui-text); }
+.kds-title h1 { font-size:20px; font-weight:500; margin:0; }
+.kds-title button { padding:8px; background:transparent; border:0; color:inherit; cursor:pointer; }
+.kds-title button:disabled { opacity:.5; }
+.kds-toolbar, .kds-tabs { display:flex; align-items:center; gap:8px; }
+.kds-toolbar { justify-content:space-between; flex-wrap:wrap; gap:16px; }
+.kds-tabs button { border:0; border-radius:0; background:transparent; color:var(--ui-muted); min-height:44px; padding:10px 14px; cursor:pointer; font-size:14px; }
+.kds-tabs button[aria-pressed="true"] { color:var(--ui-text); box-shadow:inset 0 -1px var(--ui-text); }
+.kds-summary { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--ui-muted); font-size:12px; padding:14px 0 20px; }
+.kds-board { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); align-items:start; gap:18px; }
+.kds-ticket { background:var(--ui-surface); min-width:0; border-top:2px solid var(--ui-primary); }
+.kds-ticket-heading { display:flex; align-items:center; justify-content:space-between; padding:20px 20px 14px; gap:16px; }
+.kds-ticket-heading span { font-size:10px; letter-spacing:.16em; color:var(--ui-muted); }
+.kds-ticket-heading h2 { font-size:32px; font-weight:500; line-height:1.1; margin:5px 0 0; overflow-wrap:anywhere; }
+.kds-ticket-time { display:grid; text-align:right; gap:6px; flex-shrink:0; }
+.kds-ticket-time strong { font-size:19px; font-weight:500; font-variant-numeric:tabular-nums; }
+.kds-ticket-time time { color:var(--ui-muted); font-size:12px; }
+.kds-ticket-meta { display:flex; justify-content:space-between; gap:8px; padding:0 20px 16px; font-size:11px; color:var(--ui-muted); }
+.kds-ticket-items > div { border-top:1px solid var(--ui-border); }
+.kds-ticket .ops-card { border:0; border-radius:0; background:transparent; padding:16px 20px; }
+.kds-ticket .ops-card h2 { font-size:21px; font-weight:500; margin:8px 0; }
+.kds-ticket .ops-card p, .kds-ticket .ops-meta { font-size:13px; font-weight:400; line-height:1.6; }
+.kds-ticket .ops-card[data-status="READY"] h2 { text-decoration:line-through; color:var(--ui-muted); }
+.kds-ticket .ops-actions { display:flex; gap:10px; margin:14px 0 0; }
+.kds-ticket button { min-height:44px; border:0; border-radius:0; padding:9px 12px; font-weight:400; font-size:13px; background:var(--ui-bg); color:var(--ui-text); cursor:pointer; }
+.kds-ticket button:disabled { opacity:.45; cursor:wait; }
+.kds-ticket .ops-hold { background:transparent; padding-inline:0; color:var(--ui-muted); font-size:12px; }
+.kds-empty { min-height:50vh; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; color:var(--ui-muted); text-align:center; }
+.kds-empty h2 { color:var(--ui-text); font-weight:400; font-size:24px; }
+.kds-empty p { font-size:14px; }
+@media(max-width:600px) { .kds { padding:12px; } .kds-summary { font-size:11px; } .kds-toolbar { gap:6px; } .kds-tabs button { padding-inline:10px; } }
+.kds-ticket[role="button"] { cursor:pointer; touch-action:manipulation; user-select:none; -webkit-touch-callout:none; transition:background .2s,box-shadow .2s; }
+.kds-ticket[aria-disabled="true"] { pointer-events:none; opacity:.65; }
+.kds-ticket:focus-visible { outline:2px solid var(--ui-text); outline-offset:4px; }
+.kds-ticket-status { display:flex; align-items:center; gap:8px; padding:0 20px 14px; color:var(--ui-muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.kds-ticket[data-production-state="PREPARING"] { background:color-mix(in srgb,var(--ui-primary) 32%,var(--ui-surface)); box-shadow:inset 4px 0 var(--ui-primary); }
+.kds-ticket[data-production-state="PREPARING"] .kds-ticket-status { color:var(--ui-text); }
+.kds-ticket[data-production-state="READY"] { background:color-mix(in srgb,var(--ui-text) 8%,var(--ui-surface)); border-top-color:var(--ui-text); box-shadow:inset 4px 0 var(--ui-text); }
+.kds-ticket[data-partial="true"] .kds-ticket-status { text-decoration:underline; text-underline-offset:5px; }
+.kds-partial-dialog { border-radius:0; }
+.kds-partial-list { max-height:50dvh; overflow-y:auto; display:grid; gap:8px; }
+.kds-partial-option { display:flex; align-items:center; gap:14px; padding:14px; background:var(--ui-bg); cursor:pointer; }
+.kds-partial-option:has(input:checked) { background:color-mix(in srgb,var(--ui-primary) 30%,var(--ui-bg)); }
+.kds-partial-option input { width:20px; height:20px; accent-color:var(--ui-primary); flex-shrink:0; }
+.kds-partial-option span { display:grid; gap:5px; }
+.kds-partial-option strong { font-size:15px; font-weight:500; }
+.kds-partial-option small { color:var(--ui-muted); font-size:12px; }
+.kds-last-update { font-size:11px; font-weight:400; color:var(--ui-muted); margin-left:8px; font-variant-numeric:tabular-nums; }
+.kds-sound-toggle { display:grid; place-items:center; background:transparent; border:0; color:var(--ui-muted); padding:10px; min-height:44px; cursor:pointer; }
+.kds-sound-toggle[aria-pressed="true"] { color:var(--ui-text); }
+.kds-product-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.kds-product-heading h2 { min-width:0; overflow-wrap:anywhere; }
+.kds-product-image { width:64px; height:64px; object-fit:cover; flex-shrink:0; }
+.kds-canceled-band { margin:0 -20px 12px; padding:8px 20px; background:color-mix(in srgb,#b34d4d 20%,var(--ui-surface)); color:#e59c9c; font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:.08em; border-left:3px solid #b34d4d; }
+.kds-ticket .ops-card[data-canceled="true"] h2 { text-decoration:line-through; color:var(--ui-muted); }
+.kds-ticket .ops-card[data-canceled="true"] .kds-product-image { filter:grayscale(1); opacity:.5; }
+.kds-ticket[data-production-state="CANCELED"] { border-top-color:#b34d4d; }
+@media(max-width:600px) { .kds-last-update { display:block; max-width:100px; margin-left:0; line-height:1.3; } .kds-title { gap:8px; } .kds-title h1 { font-size:16px; } }

@@ -1,0 +1,64 @@
+.ri-shell {
+  min-height: 100dvh;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+.ri-login { display: grid; grid-template-columns: 1fr 1fr; }
+.ri-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(2rem, 6vw, 6rem);
+  color: var(--ui-text);
+  background: radial-gradient(ellipse at 100% 100%, var(--ui-surface), transparent 70%), var(--ui-surface);
+}
+.ri-brand { display: flex; align-items: center; gap: .75rem; font-weight: 700; }
+.ri-brand span { display: grid; place-items: center;  min-width: 3rem; height: 2.5rem; padding-inline: .45rem; border-radius: .7rem; background: var(--ui-primary); color: var(--ui-text); }
+.ri-hero p { max-width: 9ch; font-size: clamp(2.8rem, 7vw, 7rem); line-height: .98; font-weight: 650; letter-spacing: -.07em; }
+.ri-login-content { align-self: center; width: min(100% - 3rem, 25rem); margin: 3rem auto; }
+.ri-shell h1 { font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.1; letter-spacing: -.06em; font-weight: 700; }
+.ri-login-content > p { color: var(--ui-muted); margin-top: .6rem; }
+.ri-form { display: grid; gap: .65rem; margin-top: 1.5rem; }
+.ri-form input:not([type=checkbox]) { width: 100%; min-height: 48px; padding: .75rem; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: .65rem; }
+.ri-form label { font-size: .9rem; font-weight: 600; }
+.ri-password { display: flex; align-items: center; gap: .6rem; }
+.ri-password button { padding: .7rem .35rem; }
+.ri-primary, .ri-secondary { border-radius: .65rem; padding: .75rem 1rem; min-height: 44px; font-weight: 650; cursor: pointer; }
+.ri-primary { color: var(--ui-text); background: var(--ui-primary); }
+.ri-secondary { border: 1px solid var(--ui-border); background: var(--ui-surface); }
+.ri-shell :focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 3px; }
+.ri-shell [role=alert] { color: var(--ui-text); }
+.ri-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 5vw, 5rem); background: var(--ui-surface); border-bottom: 1px solid var(--ui-border); }
+.ri-content { width: min(100% - 2rem, 76rem); margin: auto; padding-block: clamp(2rem, 6vw, 5rem); }
+.ri-profile { color: var(--ui-text); font-weight: 650; margin-bottom: .5rem; }
+.ri-content h2 { font-size: 1.3rem; font-weight: 700; margin: 2rem 0 1rem; }
+.ri-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+.ri-card { display: block; border: 1px solid var(--ui-border); background: var(--ui-surface); border-radius: 1rem; padding: 1.25rem; min-height: 9rem; }
+.ri-card:hover { background: var(--ui-hover); }
+.ri-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: .45rem; }
+.ri-card p { color: var(--ui-muted); }
+.ri-arrow { float: right; color: var(--ui-text); }
+.ri-employees { margin-top: 2rem; padding: 1.25rem; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 1rem; }
+.ri-employees h2 { margin-top: 0; }
+.ri-employees .ri-form { max-width: 32rem; }
+.ri-employees fieldset { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: .5rem; }
+.ri-employees fieldset label { display: flex; align-items: center; gap: .35rem; }
+@container rms (max-width: 700px) {
+  .ri-login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .ri-hero { padding: 1.25rem; gap: 1.5rem; }
+  .ri-hero p { max-width: none; font-size: 2rem; }
+}
+.ri-header-actions, .ri-theme { display: flex; align-items: center; gap: .4rem; }
+.ri-header { flex-wrap: wrap; }
+.ri-login-content > .ri-theme { margin-bottom: 1.5rem; }
+.ri-theme { width: fit-content; border: 1px solid var(--ui-border); border-radius: .65rem; padding: .2rem; }
+.ri-theme button { min-height: 36px; padding-inline: .7rem; border-radius: .45rem; cursor: pointer; }
+.ri-theme button[aria-pressed="true"] { background: var(--ui-primary); color: var(--ui-text); }
+.ri-shell[data-theme="dark"] { color-scheme: dark; background: var(--ui-bg); color: var(--ui-text); }
+.ri-shell[data-theme="dark"] :is(.ri-header, .ri-card, .ri-employees, .ri-secondary, .ri-form input:not([type=checkbox])) { background: var(--ui-bg); border-color: var(--ui-border); }
+.ri-shell[data-theme="dark"] .ri-card:hover { background: var(--ui-hover); }
+.ri-shell[data-theme="dark"] :is(.ri-profile, .ri-arrow, .ri-card p, .ri-login-content > p) { color: var(--ui-muted); }
+.ri-shell[data-theme="dark"] :is(.ri-primary, .ri-theme button[aria-pressed="true"]) { background: var(--ui-primary); color: var(--ui-text); }
+.ri-shell[data-theme="dark"] [role=alert] { color: var(--ui-text); }
+.ri-access-link { display: inline-grid; place-items: center; margin-top: 1.5rem; }

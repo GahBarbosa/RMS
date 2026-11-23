@@ -1,0 +1,15 @@
+.waiter-preparation-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; }
+.waiter-preparation-list > li { display:flex; align-items:center; gap:16px; padding:18px 0; border-bottom:1px solid var(--ui-border); }
+.waiter-preparation-list > li > div:first-child { flex:1; min-width:0; }
+.waiter-preparation-list .ops-card { border:0; padding:0; background:transparent; border-radius:0; }
+.waiter-preparation-list .ops-meta { font-size:12px; font-weight:400; }
+.waiter-preparation-list .ops-card h2 { font-size:18px; font-weight:500; }
+.waiter-preparation-list .ops-card p { font-size:13px; color:var(--ui-muted); line-height:1.5; }
+.waiter-preparation-list .kds-product-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.waiter-preparation-list .kds-product-image { width:48px; height:48px; object-fit:cover; }
+.waiter-preparation-action { flex-shrink:0; }
+.waiter-preparation-action > span { color:var(--ui-muted); font-size:11px; }
+.waiter-preparation-list .waiter-preparation-action button { background:transparent; border:0; display:flex; align-items:center; gap:6px; padding:8px; min-height:44px; font-size:12px; font-weight:400; color:var(--ui-muted); }
+.waiter-queue-reason { display:grid; gap:8px; font-size:13px; margin-bottom:20px; }
+.waiter-queue-dialog { border-radius:0; }
+@media(max-width:480px) { .waiter-preparation-list > li { align-items:flex-start; gap:8px; } .waiter-preparation-action button span { display:none; } .waiter-preparation-action > span { display:block; max-width:55px; text-align:right; } }

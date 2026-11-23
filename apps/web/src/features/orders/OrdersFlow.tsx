@@ -2,7 +2,9 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -13,20 +15,19 @@ import {
   saveDraft,
   subscribeDraft,
 } from "./draft-storage";
-import { products, tables } from "./mocks";
+import { appendItem, isTabNumber, splitTotal, tabDigits } from "./order-rules";
 
 import type {
   DraftItem,
   DraftModifier,
-  DraftParticipant,
+  DraftIngredient,
   OrderDraft,
   Product,
   RestaurantTable,
 } from "./types";
-import Image from "next/image";
 
-import { createServiceSession } from "./service-sessions.api";
-import { toCreateServiceSessionDto } from "./create-service-session.mapper";
+import { getCatalog, getOpenTabs, getTables, verifyOpenTab, type OpenTab } from "./service-sessions.api";
+import { confirmDraft } from "./confirm-draft";
 
 type Step =
   | "tab"
@@ -37,12 +38,7 @@ type Step =
   | "review"
   | "done";
 
-type ProductConfiguration = {
-  quantity: number;
-  selectedOptions: Record<string, string[]>;
-  removedIngredients: string[];
-  notes: string;
-};
+import { createProductConfiguration as emptyConfiguration, addonQuantity, type ProductConfiguration } from "./product-configuration";
 
 const money = (cents: number) =>
   new Intl.NumberFormat("pt-BR", {
@@ -50,22 +46,14 @@ const money = (cents: number) =>
     currency: "BRL",
   }).format(cents / 100);
 
-const toCents = (value: number) => Math.round(value * 100);
-
-function emptyConfiguration(): ProductConfiguration {
-  return {
-    quantity: 1,
-    selectedOptions: {},
-    removedIngredients: [],
-    notes: "",
-  };
-}
-
 export default function OrdersFlow({ draftId }: { draftId: string }) {
   const router = useRouter();
 
   const [step, setStep] = useState<Step>("tab");
 
+  const [openTabs, setOpenTabs] = useState<OpenTab[]>();
+  const [openTabsError, setOpenTabsError] = useState("");
+  const [openTabsAttempt, setOpenTabsAttempt] = useState(0);
   const [tabInput, setTabInput] = useState("");
   const [currentTab, setCurrentTab] = useState<string | null>(null);
 
@@ -86,6 +74,61 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     useState<RestaurantTable | null>(null);
 
   const [error, setError] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const pendingConfirmation = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const checkingTab = useRef(false);
+  const [validatingTab, setValidatingTab] = useState(false);
+  const [loadingTables, setLoadingTables] = useState(false);
+  const tabField = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let pending = false;
+    const refreshCatalog = () => {
+      if (pending || document.visibilityState === "hidden") return;
+      pending = true;
+      getCatalog(controller.signal).then((rows) => {
+        if (!controller.signal.aborted) {
+          setProducts(rows);
+          setCatalogError("");
+        }
+      }).catch(() => {
+        if (!controller.signal.aborted) setCatalogError("Não foi possível carregar o catálogo.");
+      }).finally(() => { pending = false; });
+    };
+    refreshCatalog();
+    const interval = window.setInterval(refreshCatalog, 15000);
+    window.addEventListener("focus", refreshCatalog);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshCatalog);
+    };
+  }, [catalogAttempt]);
+
+  useEffect(() => {
+    if (step !== "tab") return;
+    const controller = new AbortController();
+    let pending = false;
+    const load = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const rows = await getOpenTabs(controller.signal);
+        if (!controller.signal.aborted) { setOpenTabs(rows); setOpenTabsError(""); }
+      } catch (cause) {
+        if (!controller.signal.aborted) setOpenTabsError(cause instanceof Error ? cause.message : "Falha ao carregar comandas.");
+      } finally { pending = false; }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 15000);
+    window.addEventListener("focus", load);
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", load); };
+  }, [step, openTabsAttempt]);
 
   const draft = useSyncExternalStore(
     (callback) => subscribeDraft(draftId, callback),
@@ -95,7 +138,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
   const categories = useMemo(
     () => ["Todos", ...new Set(products.map((product) => product.category))],
-    [],
+    [products],
   );
 
   const filteredProducts = useMemo(() => {
@@ -109,7 +152,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
       return matchesCategory && matchesSearch;
     });
-  }, [category, search]);
+  }, [category, search, products]);
 
   const allItems = useMemo(
     () => draft?.tabs.flatMap((tab) => tab.items) ?? [],
@@ -138,43 +181,39 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     saveDraft(updater(current));
   }
 
-  function startTab(number: string) {
+  async function checkTab(number: string, onSuccess: () => void) {
+    if (checkingTab.current) return;
+    checkingTab.current = true;
+    setValidatingTab(true);
+    setError("");
+    try {
+      await verifyOpenTab(number);
+      onSuccess();
+    } catch (error) {
+      setError(error instanceof Error && !(error instanceof TypeError)
+        ? error.message : "Não foi possível consultar a comanda. Tente novamente.");
+    } finally {
+      checkingTab.current = false;
+      setValidatingTab(false);
+    }
+  }
+
+  function selectTab(number: string) {
     const normalized = number.trim();
 
-    if (!/^\d{1,6}$/.test(normalized)) {
+    if (!isTabNumber(normalized)) {
       setError("Digite um número de comanda válido.");
       return;
     }
 
-    updateDraft((current) => {
-      const exists = current.tabs.some(
-        (tab) => tab.number === normalized,
-      );
-
-      if (exists) return current;
-
-      return {
-        ...current,
-        tabs: [
-          ...current.tabs,
-          {
-            number: normalized,
-            items: [],
-          },
-        ],
-      };
+    return checkTab(normalized, () => {
+      updateDraft((current) => current.tabs.some((tab) => tab.number === normalized)
+        ? current
+        : { ...current, tabs: [...current.tabs, { number: normalized, items: [] }] });
+      setCurrentTab(normalized);
+      setTabInput("");
+      setStep("catalog");
     });
-
-    setCurrentTab(normalized);
-    setTabInput("");
-    setError("");
-    setStep("catalog");
-  }
-
-  function selectExistingTab(number: string) {
-    setCurrentTab(number);
-    setError("");
-    setStep("catalog");
   }
 
   function finishCurrentTab() {
@@ -187,7 +226,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     if (!currentTab) return;
 
     setSelectedProduct(product);
-    setConfiguration(emptyConfiguration());
+    setConfiguration(emptyConfiguration(product));
     setError("");
     setStep("customize");
   }
@@ -199,10 +238,10 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
       let next: string[];
 
-      if (alreadySelected) {
-        next = selected.filter((id) => id !== optionId);
-      } else if (max === 1) {
+      if (max === 1) {
         next = [optionId];
+      } else if (alreadySelected) {
+        next = selected.filter((id) => id !== optionId);
       } else if (selected.length < max) {
         next = [...selected, optionId];
       } else {
@@ -248,7 +287,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
           groupName: group.name,
           optionId: option.id,
           optionName: option.name,
-          priceDelta: toCents(option.priceDelta),
+          priceDelta: option.priceDelta,
         }));
     });
   }
@@ -259,7 +298,10 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     const modifiers = getChosenModifiers();
 
     return (
-      toCents(selectedProduct.price) +
+      selectedProduct.priceInCents +
+      (selectedProduct.variants.find(({ id }) => id === configuration.variantId)?.priceDeltaInCents ?? 0) +
+      selectedProduct.ingredients.reduce((total, entry) =>
+        total + (entry.addonInCents ?? 0) * (configuration.addons[entry.ingredientId] ?? 0), 0) +
       modifiers.reduce(
         (total, modifier) => total + modifier.priceDelta,
         0,
@@ -310,7 +352,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
   function addParticipant() {
     const number = participantInput.trim();
 
-    if (!/^\d{1,6}$/.test(number)) {
+    if (!isTabNumber(number)) {
       setError("Digite um número de comanda válido.");
       return;
     }
@@ -320,9 +362,10 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
       return;
     }
 
-    setParticipants((current) => [...current, number]);
-    setParticipantInput("");
-    setError("");
+    return checkTab(number, () => {
+      setParticipants((current) => [...current, number]);
+      setParticipantInput("");
+    });
   }
 
   function removeParticipant(number: string) {
@@ -340,18 +383,17 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     const totalInCents =
       unitPriceInCents * configuration.quantity;
 
-    // Distribui os centavos restantes sem perder valores.
-    const baseAmount = Math.floor(
-      totalInCents / participantNumbers.length,
-    );
-
-    const remainder = totalInCents % participantNumbers.length;
-
-    const itemParticipants: DraftParticipant[] =
-      participantNumbers.map((number, index) => ({
-        tabNumber: number,
-        amountInCents: baseAmount + (index < remainder ? 1 : 0),
-      }));
+    const itemParticipants = splitTotal(totalInCents, participantNumbers);
+    const ingredients = selectedProduct.ingredients.flatMap((entry): DraftIngredient[] => {
+      const { ingredientId, name } = entry;
+      const changes: DraftIngredient[] = [];
+      if (configuration.removedIngredients.includes(ingredientId)) {
+        changes.push({ ingredientId, name, action: "REMOVE" });
+      }
+      const quantity = configuration.addons[ingredientId];
+      if (quantity) changes.push({ ingredientId, name, action: "ADD", quantity });
+      return changes;
+    });
 
     const item: DraftItem = {
       id: crypto.randomUUID(),
@@ -362,7 +404,12 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
       quantity: configuration.quantity,
       unitPriceInCents,
       modifiers: getChosenModifiers(),
-      removedIngredients: configuration.removedIngredients,
+      removedIngredients: ingredients.filter(({ action }) => action === "REMOVE").map(({ name }) => name),
+      ingredients,
+      variantId: configuration.variantId,
+      variantName: selectedProduct.variants.find(({ id }) => id === configuration.variantId)?.name,
+      containerId: configuration.containerId,
+      containerName: selectedProduct.containers.find(({ id }) => id === configuration.containerId)?.name,
       notes: configuration.notes.trim(),
       status: "DRAFT",
     };
@@ -379,7 +426,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
       nextTabs[requesterIndex] = {
         ...nextTabs[requesterIndex],
-        items: [...nextTabs[requesterIndex].items, item],
+        items: appendItem(nextTabs[requesterIndex].items, item),
       };
 
       // Participantes também passam a existir no atendimento,
@@ -409,18 +456,44 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     setStep("catalog");
   }
 
-  function continueToTableSelection() {
+  async function continueToTableSelection() {
+    if (loadingTables) return;
     if (!draft || activeItems.length === 0) {
       setError("Adicione pelo menos um produto ao atendimento.");
       return;
     }
 
     setError("");
-    setStep("table");
+    setLoadingTables(true);
+    try {
+      const availableTables = await getTables();
+      setTables(availableTables);
+      const numbers = new Set(draft.tabs.map(({ number }) => number));
+      const linkedTables = availableTables.filter(({ tabNumbers }) =>
+        tabNumbers.some((number) => numbers.has(number)),
+      );
+      if (linkedTables.length > 1) {
+        setError("As comandas deste pedido estão em mesas diferentes.");
+        return;
+      }
+      const table = linkedTables[0] ?? availableTables.find(({ id }) => id === draft.selectedTableId);
+      if (table) setSelectedTable(table);
+      setStep("table");
+    } catch {
+      setError("Não foi possível carregar as mesas. Tente novamente.");
+    } finally {
+      setLoadingTables(false);
+    }
   }
 
   function selectTable(table: RestaurantTable) {
-    if (table.status !== "FREE") return;
+    const otherTable = tables.find(({ id, tabNumbers }) =>
+      id !== table.id && tabNumbers.some((number) => draft?.tabs.some((tab) => tab.number === number)),
+    );
+    if (otherTable) {
+      setError(`Uma das comandas já está na mesa ${otherTable.name}.`);
+      return;
+    }
 
     setSelectedTable(table);
     setError("");
@@ -428,40 +501,24 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
   }
 
   async function confirmOrder() {
-    if (!draft || !selectedTable) return;
-
-    const draftToConfirm: OrderDraft = {
-      ...draft,
-      selectedTableId: selectedTable.id,
-    };
+    if (!draft || !selectedTable || pendingConfirmation.current || draft.status !== "DRAFT") return;
+    pendingConfirmation.current = true;
+    setConfirming(true);
+    setError("");
 
     try {
-      const dto = toCreateServiceSessionDto(draftToConfirm);
-
-      const session = await createServiceSession(dto);
-
-      updateDraft((current) => ({
-        ...current,
-        status: "CONFIRMED",
-        selectedTableId: selectedTable.id,
-        serverId: session.id,
-        tabs: current.tabs.map((tab) => ({
-          ...tab,
-          items: tab.items.map((item) => ({
-            ...item,
-            status:
-              item.status === "DRAFT" ? "CONFIRMED" : item.status,
-          })),
-        })),
-      }));
-
+      await confirmDraft(draft, selectedTable.id, saveDraft);
       setStep("done");
     } catch (error) {
-      console.error("Erro ao confirmar atendimento:", error);
+      setError(error instanceof Error ? error.message : "Não foi possível confirmar o atendimento.");
+    } finally {
+      pendingConfirmation.current = false;
+      setConfirming(false);
     }
   }
 
   function goBack() {
+    if (pendingConfirmation.current || checkingTab.current) return;
     setError("");
 
     if (step === "customize") {
@@ -527,12 +584,20 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
         </span>
       </header>
 
-      {error && <div className="order-error">{error}</div>}
+      {error && <div className="order-error" role="alert">{error}</div>}
+      {catalogError && (
+        <div className="order-error" role="alert">
+          {catalogError} <button type="button" onClick={() => {
+            setCatalogError("");
+            setCatalogAttempt((attempt) => attempt + 1);
+          }}>Tentar novamente</button>
+        </div>
+      )}
 
       {/* ETAPA 1 — SELEÇÃO DA COMANDA */}
       {step === "tab" && (
         <section className="order-panel">
-          <button className="order-back" onClick={() => router.push("/pedidos")}>
+          <button className="order-back" onClick={() => router.push("/operacao/garcom")}>
             ← Voltar
           </button>
 
@@ -546,26 +611,46 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
             className="tab-input-form"
             onSubmit={(event) => {
               event.preventDefault();
-              startTab(tabInput);
+              selectTab(tabInput);
             }}
           >
             <label htmlFor="tab-number">Número da comanda</label>
 
             <input
               id="tab-number"
+              ref={tabField}
               autoFocus
               inputMode="numeric"
               value={tabInput}
               onChange={(event) =>
-                setTabInput(event.target.value.replace(/\D/g, "").slice(0, 6))
+                setTabInput(tabDigits(event.target.value))
               }
               placeholder="Ex.: 101"
             />
 
-            <button type="submit" disabled={!tabInput.trim()}>
-              Abrir comanda
+            <div className="tab-keypad" role="group" aria-label="Teclado numérico">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "Limpar", "0", "Apagar"].map((key) => (
+                <button key={key} type="button" onClick={() => {
+                  setTabInput((value) => key === "Limpar" ? "" : key === "Apagar" ? value.slice(0, -1) : tabDigits(value + key));
+                  tabField.current?.focus();
+                }}>{key}</button>
+              ))}
+            </div>
+            <button type="submit" disabled={validatingTab || !tabInput.trim()}>
+              Selecionar comanda
             </button>
           </form>
+
+          <section className="order-open-tabs" aria-label="Escolha rápida de comandas abertas">
+            <h3>Comandas abertas</h3>
+            <p>Escolha uma comanda para lançar o pedido.</p>
+            {openTabsError && <p role="alert">{openTabsError} <button type="button" onClick={() => setOpenTabsAttempt((value) => value + 1)}>Tentar novamente</button></p>}
+            {!openTabs && !openTabsError && <p role="status">Carregando comandas…</p>}
+            {openTabs?.length === 0 && <p>Nenhuma comanda aberta na portaria.</p>}
+            <div className="tab-list">{openTabs?.filter((tab) => !draft.tabs.some((entry) => entry.number === tab.number)).map((tab) => <button key={tab.number} type="button" disabled={validatingTab} onClick={() => void selectTab(tab.number)}>
+              <strong>Comanda {tab.number}</strong>{tab.customerName && <span>{tab.customerName}</span>}
+            </button>)}</div>
+          </section>
 
           {draft.tabs.length > 0 && (
             <div className="existing-tabs">
@@ -575,7 +660,8 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                 {draft.tabs.map((tab) => (
                   <button
                     key={tab.number}
-                    onClick={() => selectExistingTab(tab.number)}
+                    disabled={validatingTab}
+                    onClick={() => selectTab(tab.number)}
                   >
                     <strong>Comanda {tab.number}</strong>
                     <span>
@@ -590,9 +676,9 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
           {activeItems.length > 0 && (
             <button
               className="order-primary"
-              onClick={continueToTableSelection}
+              onClick={continueToTableSelection} disabled={loadingTables}
             >
-              Finalizar comandas e escolher mesa
+              Finalizar atendimento
             </button>
           )}
         </section>
@@ -602,10 +688,6 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
       {step === "catalog" && currentTab && (
         <section>
           <div className="step-heading">
-            <button className="order-back" onClick={goBack}>
-              ← Comandas
-            </button>
-
             <div>
               <span className="order-eyebrow">LANÇAMENTO</span>
               <h2>Comanda {currentTab}</h2>
@@ -614,8 +696,9 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
             <button
               className="order-secondary"
               onClick={finishCurrentTab}
+              disabled={loadingTables}
             >
-              Finalizar comanda
+              Adicionar outra comanda
             </button>
           </div>
 
@@ -650,7 +733,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                     <img src={product.image} alt="" />
                     <div>
                       <strong>{product.name}</strong>
-                      <span>{money(toCents(product.price))}</span>
+                      <span>{money(product.priceInCents)}</span>
                     </div>
                   </button>
                 ))}
@@ -689,9 +772,10 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
               <button
                 className="order-primary"
-                onClick={finishCurrentTab}
+                onClick={continueToTableSelection}
+                disabled={loadingTables || activeItems.length === 0}
               >
-                Concluir esta comanda
+                {loadingTables ? "Carregando mesas…" : "Finalizar atendimento"}
               </button>
             </aside>
           </div>
@@ -720,6 +804,24 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
               <h2>{selectedProduct.name}</h2>
               <p>{selectedProduct.description}</p>
 
+              {selectedProduct.variants.length > 0 && (
+                <fieldset className="modifier-group"><legend>Variação</legend>
+                  <label className="option-row"><input type="radio" name="product-variant" checked={!configuration.variantId} onChange={() => setConfiguration((current) => ({ ...current, variantId: undefined }))} /><span>Padrão</span></label>
+                  {selectedProduct.variants.map((variant) => <label className="option-row" key={variant.id}>
+                    <input type="radio" name="product-variant" checked={configuration.variantId === variant.id} onChange={() => setConfiguration((current) => ({ ...current, variantId: variant.id }))} />
+                    <span>{variant.name}</span>{variant.priceDeltaInCents !== 0 && <strong>{variant.priceDeltaInCents > 0 ? "+" : ""}{money(variant.priceDeltaInCents)}</strong>}
+                  </label>)}
+                </fieldset>
+              )}
+              {selectedProduct.containers.length > 0 && (
+                <fieldset className="modifier-group"><legend>Recipiente</legend>
+                  <label className="option-row"><input type="radio" name="product-container" checked={!configuration.containerId} onChange={() => setConfiguration((current) => ({ ...current, containerId: undefined }))} /><span>Padrão</span></label>
+                  {selectedProduct.containers.map((container) => <label className="option-row" key={container.id}>
+                    <input type="radio" name="product-container" checked={configuration.containerId === container.id} onChange={() => setConfiguration((current) => ({ ...current, containerId: container.id }))} /><span>{container.name}</span>
+                  </label>)}
+                </fieldset>
+              )}
+
               {selectedProduct.modifierGroups.map((group) => (
                 <fieldset className="modifier-group" key={group.id}>
                   <legend>{group.name}</legend>
@@ -731,6 +833,9 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                       : ""}
                   </span>
 
+                  {!group.required && group.minSelections === 0 && group.maxSelections === 1 && <label className="option-row">
+                    <input type="radio" name={group.id} checked={(configuration.selectedOptions[group.id] ?? []).length === 0} onChange={() => setConfiguration((current) => ({ ...current, selectedOptions: { ...current.selectedOptions, [group.id]: [] } }))} /><span>Sem opção</span>
+                  </label>}
                   {group.options.map((option) => {
                     const checked = (
                       configuration.selectedOptions[group.id] ?? []
@@ -759,7 +864,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
                         {option.priceDelta > 0 && (
                           <strong>
-                            +{money(toCents(option.priceDelta))}
+                            +{money(option.priceDelta)}
                           </strong>
                         )}
                       </label>
@@ -768,26 +873,42 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                 </fieldset>
               ))}
 
-              {selectedProduct.removableIngredients.length > 0 && (
+              {selectedProduct.ingredients.some(({ removable }) => removable) && (
                 <fieldset className="modifier-group">
                   <legend>Remover ingredientes</legend>
 
-                  {selectedProduct.removableIngredients.map(
-                    (ingredient) => (
-                      <label className="option-row" key={ingredient}>
+                  {selectedProduct.ingredients.filter(({ removable }) => removable).map(
+                    ({ ingredientId, name }) => (
+                      <label className="option-row" key={ingredientId}>
                         <input
                           type="checkbox"
                           checked={configuration.removedIngredients.includes(
-                            ingredient,
+                            ingredientId,
                           )}
                           onChange={() =>
-                            toggleIngredient(ingredient)
+                            toggleIngredient(ingredientId)
                           }
                         />
-                        <span>Sem {ingredient}</span>
+                        <span>Sem {name}</span>
                       </label>
                     ),
                   )}
+                </fieldset>
+              )}
+
+              {selectedProduct.ingredients.some(({ addonInCents }) => addonInCents !== null) && (
+                <fieldset className="modifier-group">
+                  <legend>Adicionais por unidade</legend>
+                  {selectedProduct.ingredients.filter(({ addonInCents }) => addonInCents !== null).map((entry) => (
+                    <div className="option-row addon-row" key={entry.ingredientId}>
+                      <span>{entry.name} (+{money(entry.addonInCents ?? 0)})</span>
+                      <div className="addon-stepper" role="group" aria-label={"Quantidade adicional de " + entry.name}>
+                        <button type="button" aria-label={"Diminuir adicional de " + entry.name} disabled={(configuration.addons[entry.ingredientId] ?? 0) === 0} onClick={() => setConfiguration((current) => ({ ...current, addons: { ...current.addons, [entry.ingredientId]: addonQuantity(current.addons[entry.ingredientId] ?? 0, -1) } }))}>−</button>
+                        <output aria-live="polite" aria-label={"Porções adicionais de " + entry.name}>{configuration.addons[entry.ingredientId] ?? 0}</output>
+                        <button type="button" aria-label={"Aumentar adicional de " + entry.name} disabled={(configuration.addons[entry.ingredientId] ?? 0) >= 999} onClick={() => setConfiguration((current) => ({ ...current, addons: { ...current.addons, [entry.ingredientId]: addonQuantity(current.addons[entry.ingredientId] ?? 0, 1) } }))}>+</button>
+                      </div>
+                    </div>
+                  ))}
                 </fieldset>
               )}
 
@@ -795,6 +916,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                 Observações
                 <textarea
                   value={configuration.notes}
+                  maxLength={500}
                   onChange={(event) =>
                     setConfiguration((current) => ({
                       ...current,
@@ -826,7 +948,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                     onClick={() =>
                       setConfiguration((current) => ({
                         ...current,
-                        quantity: current.quantity + 1,
+                        quantity: Math.min(9999, current.quantity + 1),
                       }))
                     }
                   >
@@ -913,7 +1035,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                 placeholder="Digite o número"
               />
 
-              <button type="submit" disabled={!participantInput.trim()}>
+              <button type="submit" disabled={validatingTab || !participantInput.trim()}>
                 Adicionar
               </button>
             </div>
@@ -958,7 +1080,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
 
           <button
             className="order-primary"
-            disabled={participants.length < 2}
+            disabled={validatingTab || participants.length < 2}
             onClick={() => saveConfiguredItem(participants)}
           >
             Confirmar divisão e adicionar produto
@@ -984,18 +1106,19 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
             {tables.map((table) => (
               <button
                 key={table.id}
-                disabled={table.status !== "FREE"}
                 className={
                   table.status === "FREE"
                     ? "table-card"
                     : "table-card occupied"
                 }
                 onClick={() => selectTable(table)}
+                aria-pressed={selectedTable?.id === table.id}
               >
                 <strong>Mesa {table.name}</strong>
                 <span>{table.sector}</span>
                 <small>
-                  {table.status === "FREE" ? "Livre" : "Ocupada"}
+                  {table.status === "FREE" ? "Livre" : "Em atendimento"}
+                  {table.tabNumbers.length > 0 && ` · Comandas ${table.tabNumbers.join(", ")}`}
                 </small>
               </button>
             ))}
@@ -1053,6 +1176,11 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                         </small>
                       )}
 
+                      {item.variantName && <small>Variação: {item.variantName}</small>}
+                      {item.containerName && <small>Recipiente: {item.containerName}</small>}
+                      {item.ingredients?.filter(({ action }) => action === "ADD").map((entry) => (
+                        <small key={entry.ingredientId}>+ {entry.quantity}x {entry.name} por unidade</small>
+                      ))}
                       {item.notes && <small>{item.notes}</small>}
                     </div>
 
@@ -1072,8 +1200,8 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
             <strong>{money(draftTotal)}</strong>
           </div>
 
-          <button className="order-primary" onClick={confirmOrder}>
-            Confirmar atendimento
+          <button className="order-primary" onClick={confirmOrder} disabled={confirming}>
+            {confirming ? "Confirmando…" : "Confirmar atendimento"}
           </button>
         </section>
       )}
@@ -1086,7 +1214,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
           <h2>Mesa {selectedTable?.name}</h2>
 
           <p>
-            O lançamento foi confirmado localmente no protótipo.
+            O atendimento e o pedido foram registrados.
           </p>
 
           <div className="review-total">

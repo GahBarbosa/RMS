@@ -1,0 +1,18 @@
+.ops-page { min-height: 100dvh; background: var(--ui-surface); color: var(--ui-text); padding: clamp(1rem, 3vw, 3rem); }
+.ops-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.ops-header h1 { font-size: clamp(2rem, 5vw, 4rem); line-height: 1.1; font-weight: 800; }
+.ops-header a { color: var(--ui-text); }
+.ops-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.ops-card { border: 2px solid var(--ui-border); background: var(--ui-surface); border-radius: 1rem; padding: clamp(1rem, 2vw, 1.75rem); }
+.ops-card[data-status="READY"] { border-color: var(--ui-border); }
+.ops-card[data-status="PREPARING"] { border-color: var(--ui-border); }
+.ops-card h2 { font-size: clamp(1.4rem, 3vw, 2.3rem); font-weight: 800; line-height: 1.15; margin: .45rem 0; }
+.ops-card p, .ops-meta { font-size: clamp(1rem, 1.6vw, 1.25rem); margin-block: .35rem; }
+.ops-meta { font-weight: 700; color: var(--ui-muted); }
+.ops-actions, .ops-form { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-block: .75rem; }
+.ops-page button, .ops-page .ops-cta { display: inline-grid; place-items: center; min-height: 48px; padding: .6rem 1rem; border-radius: .5rem; background: var(--ui-primary); color: var(--ui-text); font-weight: 750; cursor: pointer; }
+.ops-page button:disabled { opacity: .6; }
+.ops-hold { touch-action: manipulation; user-select: none; margin-top: .7rem; }
+.ops-form label { display: grid; gap: .3rem; flex: 1 1 8rem; }
+.ops-form input, .ops-form select { min-height: 48px; width: 100%; color: inherit; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: .45rem; padding: .5rem; }
+.ops-error { color: var(--ui-text); }

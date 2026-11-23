@@ -20,8 +20,10 @@ export type Product = {
   description?: string;
   image: string;
   category: string;
-  price: number;
-  removableIngredients: string[];
+  priceInCents: number;
+  ingredients: { ingredientId: string; name: string; removable: boolean; addonInCents: number | null }[];
+  variants: { id: string; name: string; priceDeltaInCents: number }[];
+  containers: { id: string; name: string }[];
   modifierGroups: ModifierGroup[];
 };
 
@@ -29,6 +31,7 @@ export type RestaurantTable = {
   id: string;
   name: string;
   sector: string;
+  tabNumbers: string[];
   status: "FREE" | "OCCUPIED";
 };
 
@@ -58,6 +61,12 @@ export type DraftItem = {
 
   modifiers: DraftModifier[];
   removedIngredients: string[];
+  ingredients?: DraftIngredient[];
+  variantId?: string;
+  containerId?: string;
+  variantName?: string;
+  containerName?: string;
+  allocations?: number[];
   notes: string;
 
   status: "DRAFT" | "CONFIRMED" | "CANCELLED";
@@ -78,4 +87,12 @@ export type OrderDraft = {
   tabs: DraftTab[];
   createdAt: string;
   updatedAt: string;
+};
+
+
+export type DraftIngredient = {
+  ingredientId: string;
+  name: string;
+  action: "ADD" | "REMOVE";
+  quantity?: number;
 };

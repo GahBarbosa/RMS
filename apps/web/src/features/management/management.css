@@ -1,0 +1,10 @@
+.manager-area-links { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 8px; }
+.manager-area-links a { font-size: 11px; color: var(--ui-muted); }
+.manager-area-links a:hover { color: var(--ui-text); }
+.manager-waiter-actions { display: grid; gap: 16px; font-size: 13px; }
+.manager-embedded-operation.ops-page { min-height: 0; padding: 0; max-width: none; }
+.manager-embedded-operation .ops-grid { grid-template-columns: minmax(0, 1fr); }
+.workspace-panel-content .dashboard-team { margin-top: 0; }
+.workspace-panel-content .dashboard-team-layout { grid-template-columns: minmax(0, 1fr); }
+.workspace-panel-content .dashboard-team .dashboard-section-heading { margin-bottom: 16px; }
+.workspace-shell [data-state=collapsed] .manager-area-links { display: none; }

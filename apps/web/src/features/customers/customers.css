@@ -1,0 +1,22 @@
+.customer-registration, .customer-picker { display: grid; gap: 16px; }
+.customer-hint { color: var(--ui-muted); font-size: 12px; line-height: 1.6; }
+.customer-picker label { display: grid; gap: 8px; font-size: 12px; }
+.customer-picker-results { display: grid; }
+.customer-picker-results > button, .customer-selected { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--ui-border); text-align: left; font-size: 13px; }
+.customer-picker-results > button { cursor: pointer; }
+.customer-picker-results > button:hover { background: var(--ui-hover); }
+.customer-picker-results svg, .customer-selected > svg { width: 17px; height: 17px; stroke-width: 1.5; color: var(--ui-muted); flex-shrink: 0; }
+.customer-picker-results small, .customer-selected small { display: block; color: var(--ui-muted); font-size: 11px; margin-top: 4px; }
+.customer-selected > span { flex: 1; }
+.customer-account-list { display: grid; gap: 10px; margin-top: 20px; }
+.customer-account-list > button { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; padding: 16px 0; border-bottom: 1px solid var(--ui-border); cursor: pointer; }
+.customer-account-list small { display: block; color: var(--ui-muted); margin-top: 4px; }
+.customer-account-detail { margin-top: 24px; }
+.customer-account-detail h2 { font-size: 24px; font-weight: 400; }
+.customer-account-detail article { padding: 20px 0; border-top: 1px solid var(--ui-border); margin-top: 16px; }
+.customer-account-detail h3 { font-size: 15px; font-weight: 500; }
+.customer-account-detail p, .customer-account-detail li { font-size: 12px; line-height: 1.8; }
+.customer-account-detail ul { margin: 12px 0; }
+.customer-account-payment { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px; }
+.customer-account-payment label { display: grid; gap: 6px; font-size: 12px; }
+.customer-account-payment select { min-height: 36px; padding: 6px; background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-border); }

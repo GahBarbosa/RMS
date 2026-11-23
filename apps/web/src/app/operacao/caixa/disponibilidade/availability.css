@@ -1,0 +1,14 @@
+.availability-list article { display: flex; align-items: center; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--dash-line); }
+.availability-list article > div { flex: 1; min-width: 0; }
+.availability-list h2 { font-size: 14px; font-weight: 500; }
+.availability-list p { font-size: 12px; color: var(--dash-muted); margin-top: 6px; line-height: 1.6; }
+.availability-status { font-size: 11px; color: var(--dash-muted); }
+.availability-list [data-slot="button"] { min-height: 44px; padding-inline: 16px; }
+.checkout-dashboard .dashboard-sidebar nav button.dashboard-nav-active { background: var(--dash-hover); color: var(--dash-text); }
+@container rms (max-width: 650px) {
+  .availability-list article { flex-wrap: wrap; gap: 12px; }
+  .availability-list article > div { flex-basis: 100%; }
+  .availability-status { flex: 1; }
+}
+
+.availability-tool-description { color: var(--ui-muted); font-size: 12px; line-height: 1.6; }

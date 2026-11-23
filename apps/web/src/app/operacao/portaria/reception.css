@@ -1,0 +1,76 @@
+.reception-form, .reception-form fieldset { display: grid; gap: 14px; }
+.reception-form fieldset { border: 0; padding: 0; min-width: 0; }
+.reception-form label { display: grid; gap: 7px; font-size: 12px; color: var(--ui-muted); }
+.reception-form :is(input, select, textarea) { min-height: 40px; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-text); font: inherit; }
+.reception-form textarea { min-height: 80px; resize: vertical; }
+.reception-form button { min-height: 40px; }
+.reception-form > p, .reception-description { font-size: 12px; line-height: 1.7; color: var(--ui-muted); margin-bottom: 14px; }
+.reception-form-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.reception-list { margin-top: 20px; }
+.reception-list > button { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 0; border-bottom: 1px solid var(--ui-border); cursor: pointer; font-size: 12px; }
+.reception-list > button strong { font-size: 17px; font-weight: 500; }
+.reception-list > button span { color: var(--ui-muted); }
+.reception-statement { margin-block: 20px; padding-block: 12px; border-block: 1px solid var(--ui-border); }
+.reception-statement h3 { font-size: 16px; font-weight: 500; margin-bottom: 12px; }
+.reception-statement p { font-size: 12px; line-height: 1.8; margin-block: 8px; }
+.reception-statement button { margin-top: 12px; min-height: 40px; }
+.reception-tables-sector > summary { font-size: 12px; color: var(--ui-muted); padding-block: 12px; cursor: pointer; }
+.reception-table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(55px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.reception-table-grid > details { border: 1px solid var(--ui-border); }
+.reception-table-grid > details[data-status=FREE] { border-color: #559e80; }
+.reception-table-grid > details[data-status=OCCUPIED] { border-color: var(--ui-ring); }
+.reception-table-grid > details > summary { padding: 14px 8px; text-align: center; cursor: pointer; list-style: none; font-size: 14px; }
+.reception-table-grid p { font-size: 10px; line-height: 1.5; padding: 8px; overflow-wrap: anywhere; }
+.reception-calendar-toolbar, .reception-calendar-day { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.reception-calendar-toolbar h3, .reception-calendar-day h3 { font-size: 14px; font-weight: 500; margin: 0; flex: 1; }
+.reception-calendar-toolbar h3 { text-transform: capitalize; }
+.reception-calendar-toolbar button svg { width: 16px; height: 16px; }
+.reception-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.reception-calendar-grid > span { text-align: center; color: var(--ui-muted); font-size: 10px; padding-block: 8px; }
+.reception-calendar-grid > button { position: relative; min-height: 36px; text-align: center; font-size: 12px; cursor: pointer; border: 1px solid transparent; }
+.reception-calendar-grid > button:hover { background: var(--ui-hover); }
+.reception-calendar-grid > button[aria-pressed=true] { border-color: var(--ui-ring); background: var(--ui-hover); }
+.reception-calendar-grid i { position: absolute; bottom: 3px; width: 3px; height: 3px; background: var(--ui-text); left: calc(50% - 1px); }
+.reception-calendar-day { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.reception-calendar-day > button { font-size: 11px; }
+.reception-calendar-entry { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; width: 100%; text-align: left; border-bottom: 1px solid var(--ui-border); cursor: pointer; }
+.reception-calendar-entry strong { font-size: 12px; font-weight: 500; }
+.reception-calendar-entry small { display: block; margin-top: 5px; font-size: 10px; color: var(--ui-muted); }
+.reception-calendar-entry > span:last-child { font-size: 11px; color: var(--ui-muted); }
+.reception-empty { padding-block: 18px; font-size: 12px; color: var(--ui-muted); }
+.reception-calendar-form { padding-top: 16px; }
+.reception-page [role=alert], .workspace-modal [role=alert] { margin-block: 12px; font-size: 12px; }
+.reception-space-fields { display: grid; gap: 16px; }
+.reception-form .reception-choice-group { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 0; padding: 0; border: 0; }
+.reception-choice-group legend { margin-bottom: 10px; font-size: 12px; color: var(--ui-muted); }
+.reception-form .reception-choice-group label { display: inline-flex; flex-direction: row; align-items: center; gap: 7px; font-size: 12px; cursor: pointer; }
+.reception-form .reception-choice-group input { width: 14px; height: 14px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ui-ring); }
+.reception-choice-group p, .reception-space-hint { width: 100%; color: var(--ui-muted); font-size: 11px; line-height: 1.6; }
+.reception-table-choices > div { width: 100%; display: flex; flex-wrap: wrap; gap: 10px 16px; }
+
+.reception-form .reception-segmented { display: block; min-width: 0; }
+.reception-segments { display: flex; width: 100%; border-bottom: 1px solid var(--ui-border); }
+.reception-form .reception-segments > label { position: relative; display: flex; flex: 1; min-width: 0; }
+.reception-form .reception-segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.reception-segments label > span { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 9px; min-height: 84px; padding: 12px 6px; text-align: center; color: var(--ui-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: background .15s, color .15s; }
+.reception-segments label > span > span { font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.reception-segments svg { width: 19px; height: 19px; stroke-width: 1.5; }
+.reception-segments input:checked + span { background: var(--ui-hover); border-bottom-color: var(--ui-ring); color: var(--ui-text); }
+.reception-segments label:hover > span { background: var(--ui-hover); }
+.reception-segments input:focus-visible + span { outline: 1px solid var(--ui-ring); outline-offset: -3px; }
+.reception-segments input:disabled + span { opacity: .45; cursor: not-allowed; }
+
+.reception-table-choices > div { gap: 8px; }
+.reception-table-choices > div > p { margin: 8px 0 2px; font-size: 11px; }
+.reception-form .reception-table-option { position: relative; flex: 0 0 auto; min-width: 72px; }
+.reception-form .reception-table-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.reception-table-option-face { position: relative; display: flex; width: 100%; min-height: 64px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border: 1px solid var(--ui-border); color: var(--ui-muted); background: transparent; transition: border-color .15s, background .15s, color .15s; }
+.reception-table-option-face > svg { width: 15px; height: 15px; stroke-width: 1.4; }
+.reception-table-option-face > span { font-size: 15px; font-weight: 400; line-height: 1.3; }
+.reception-table-option-face > .reception-table-option-check { position: absolute; top: 5px; right: 5px; width: 11px; height: 11px; opacity: 0; }
+.reception-table-option:hover .reception-table-option-face { background: var(--ui-hover); color: var(--ui-text); }
+.reception-table-option input:checked + .reception-table-option-face { border-color: var(--ui-ring); background: var(--ui-hover); color: var(--ui-text); }
+.reception-table-option input:checked + .reception-table-option-face > .reception-table-option-check { opacity: 1; }
+.reception-table-option input:focus-visible + .reception-table-option-face { outline: 1px solid var(--ui-ring); outline-offset: 3px; }
+.reception-table-option input:disabled + .reception-table-option-face { opacity: .45; cursor: not-allowed; }
+.reception-calendar-entry .reception-entry-period { flex-shrink: 0; max-width: 45%; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.6; }
