@@ -89,7 +89,15 @@ model ModifierOption {
   @@id([groupId, id])
 }
 
+enum TableOccupancy {
+  FREE
+  OCCUPIED
+  CLEANING
+}
+
 model RestaurantTable {
+  occupancy TableOccupancy @default(FREE)
+  availableAt DateTime?
   reservedSchedule ScheduleEntry[] @relation("ScheduleTables")
   schedule ScheduleEntry[]
   id       String           @id
@@ -242,6 +250,9 @@ enum EmployeeRole {
 }
 
 model Employee {
+  cashDrawerAdjustments CashDrawerAdjustment[]
+  cashShifts CashShift[]
+  cashMovements CashMovement[]
   stockCounts StockDailyCount[]
   creditClosures CustomerDebt[]
   debtReceipts CustomerDebtReceipt[]
@@ -339,6 +350,9 @@ model TabPayment {
 
 
 model PaymentReceipt {
+  cashShiftId String? @db.Uuid
+  cashShift CashShift? @relation(fields: [cashShiftId], references: [id])
+  @@index([cashShiftId, method])
   id String @id @default(uuid()) @db.Uuid
   requestId String @unique @db.Uuid
   number String
@@ -424,6 +438,9 @@ model CustomerDebt {
 }
 
 model CustomerDebtReceipt {
+  cashShiftId String? @db.Uuid
+  cashShift CashShift? @relation(fields: [cashShiftId], references: [id])
+  @@index([cashShiftId, method])
   id String @id @default(uuid()) @db.Uuid
   requestId String @unique @db.Uuid
   debtId String @db.Uuid
@@ -451,4 +468,92 @@ model StockDailyCount {
   employee Employee @relation(fields: [employeeId], references: [id])
   @@unique([itemId, day])
   @@index([day])
+}
+
+
+enum CashMovementKind {
+  SUPPLY
+  WITHDRAWAL
+}
+model CashShift {
+  drawerId String? @db.Uuid
+  drawerName String?
+  drawerAssignmentRequestId String? @unique @db.Uuid
+  drawer CashDrawer? @relation(fields: [drawerId], references: [id])
+  adjustments CashDrawerAdjustment[]
+  @@index([drawerId, openedAt])
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  employeeId String @db.Uuid
+  employeeName String
+  openingInCents Int
+  openedAt DateTime @default(now())
+  closedAt DateTime?
+  closeRequestId String? @unique @db.Uuid
+  expectedClosingInCents Int?
+  countedClosingInCents Int?
+  differenceInCents Int?
+  closingNotes String?
+  employee Employee @relation(fields: [employeeId], references: [id])
+  receipts PaymentReceipt[]
+  debtReceipts CustomerDebtReceipt[]
+  movements CashMovement[]
+  @@index([employeeId, openedAt])
+}
+model CashMovement {
+  corrections CashDrawerAdjustment[]
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  cashShiftId String @db.Uuid
+  employeeId String @db.Uuid
+  kind CashMovementKind
+  amountInCents Int
+  reason String
+  createdAt DateTime @default(now())
+  shift CashShift @relation(fields: [cashShiftId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+  @@index([cashShiftId, createdAt])
+}
+
+
+model CashDrawer {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  name String @unique
+  active Boolean @default(true)
+  balanceInCents Int @default(0)
+  createdAt DateTime @default(now())
+  shifts CashShift[]
+  adjustments CashDrawerAdjustment[]
+}
+enum CashDrawerAdjustmentKind {
+  WITHDRAWAL
+  INITIAL
+  BALANCE
+  WITHDRAWAL_CORRECTION
+}
+model CashDrawerAdjustment {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @unique @db.Uuid
+  drawerId String @db.Uuid
+  cashShiftId String? @db.Uuid
+  movementId String? @db.Uuid
+  employeeId String @db.Uuid
+  employeeName String
+  kind CashDrawerAdjustmentKind
+  previousBalanceInCents Int
+  newBalanceInCents Int
+  deltaInCents Int
+  revision Int?
+  correctedAmountInCents Int?
+  reason String
+  createdAt DateTime @default(now())
+  drawer CashDrawer @relation(fields: [drawerId], references: [id])
+  shift CashShift? @relation(fields: [cashShiftId], references: [id])
+  movement CashMovement? @relation(fields: [movementId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+  @@index([drawerId, createdAt])
+  @@index([cashShiftId])
+  @@index([movementId, createdAt])
+  @@unique([movementId, revision])
 }

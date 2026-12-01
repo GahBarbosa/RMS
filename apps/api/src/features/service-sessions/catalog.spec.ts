@@ -4,7 +4,7 @@ import type { PrismaService } from './prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
 function setup() {
   const db = {
-    restaurantTable: { findMany: vi.fn().mockResolvedValue([{ id: 'one', sessions: [] }, { id: 'two', sessions: [{ tabs: [{ number: '2' }, { number: '3' }] }] }]), findUnique: vi.fn().mockResolvedValue({ id: 'target', name: '02', sessions: [] }) },
+    restaurantTable: { update: vi.fn(), findMany: vi.fn().mockResolvedValue([{ id: 'one', sessions: [] }, { id: 'two', sessions: [{ tabs: [{ number: '2' }, { number: '3' }] }] }]), findUnique: vi.fn().mockResolvedValue({ id: 'target', name: '02', sessions: [] }) },
     serviceSession: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     registeredTab: { findUnique: vi.fn().mockResolvedValue(null), findMany: vi.fn() },
     product: { findMany: vi.fn() },

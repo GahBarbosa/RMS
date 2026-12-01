@@ -11,3 +11,9 @@ coverage
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+/apps/api/src/generated/prisma-demo/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal

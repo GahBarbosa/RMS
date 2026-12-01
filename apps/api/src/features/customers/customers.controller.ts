@@ -1,3 +1,4 @@
+import { requireOpenCashShift } from '../cash-shifts/cash-shift.rules.js';
 import { BadRequestException, Body, ConflictException, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { IsEnum, IsInt, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import type { Request } from 'express';
@@ -68,8 +69,9 @@ export class CustomersController {
         const debt = await tx.customerDebt.findUnique({ where: { id } });
         if (!debt) throw new NotFoundException('Dívida não encontrada.');
         applyPayment(debt.amountInCents, debt.paidInCents, dto.amountInCents, dto.expectedBalanceInCents);
+        const cashShiftId = await requireOpenCashShift(tx, employee.id);
         await tx.customerDebt.update({ where: { id }, data: { paidInCents: { increment: dto.amountInCents } } });
-        return tx.customerDebtReceipt.create({ data: { requestId: dto.requestId, debtId: id, employeeId: employee.id, amountInCents: dto.amountInCents, method: dto.method } });
+        return tx.customerDebtReceipt.create({ data: { cashShiftId, requestId: dto.requestId, debtId: id, employeeId: employee.id, amountInCents: dto.amountInCents, method: dto.method } });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code)) throw new ConflictException('O saldo mudou. Atualize e tente novamente.');

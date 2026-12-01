@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Access, Public, sessionToken } from './access.guard.js';
-import { CreateEmployeeDto, LoginDto } from './identity.dto.js';
+import { CreateEmployeeDto, LoginDto, DemoLoginDto } from './identity.dto.js';
 import { IdentityService, sessionCookie } from './identity.service.js';
 
 const cookieOptions = {
@@ -24,6 +24,19 @@ const cookieOptions = {
 @Access([])
 export class IdentityController {
   constructor(private readonly identity: IdentityService) {}
+
+  @Public()
+  @Get('demo')
+  @Header('Cache-Control', 'no-store')
+  demo() { return this.identity.demoStatus(); }
+
+  @Public()
+  @Post('demo-login')
+  @HttpCode(204)
+  async demoLogin(@Body() dto: DemoLoginDto, @Res({ passthrough: true }) response: Response) {
+    const { token, expiresAt } = await this.identity.demoLogin(dto.employeeId);
+    response.cookie(sessionCookie, token, { ...cookieOptions, expires: expiresAt });
+  }
 
   @Public()
   @Post('login')

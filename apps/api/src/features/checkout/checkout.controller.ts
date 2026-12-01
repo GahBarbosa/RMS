@@ -1,3 +1,5 @@
+import { paymentCleaningMs, tableCleaningData } from '../service-sessions/table-state.js';
+import { requireOpenCashShift } from '../cash-shifts/cash-shift.rules.js';
 import { BadRequestException, Body, ConflictException, Controller, Get, Header, Param, Post, Req, Query, NotFoundException } from '@nestjs/common';
 import { IsEnum, IsInt, IsISO8601, Max, Min, IsIn, IsString, MaxLength, IsOptional, IsUUID, Length } from 'class-validator';
 import { randomUUID } from 'node:crypto';
@@ -137,6 +139,7 @@ export class CheckoutController {
           const active = await tx.serviceSession.findFirst({ where: { tableId: previous.tableId, closedAt: null } });
           const session = active ?? await tx.serviceSession.update({ where: { id: previous.id }, data: { closedAt: null } });
           await tx.tab.create({ data: { id: randomUUID(), number: payment.number, sessionId: session.id, customerName: payment.customerName, customerPhone: payment.customerPhone } });
+          await tx.restaurantTable.update({ where: { id: previous.tableId }, data: { occupancy: 'OCCUPIED', availableAt: null } });
         }
         return { number: payment.number };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -204,10 +207,10 @@ export class CheckoutController {
   @Access(['CASHIER', 'WAITER'])
   async pay(@Param('number') number: string, @Body() dto: PayTabDto, @Req() request: Request) {
     const employee = await this.identity.employee(sessionToken(request));
-    return this.registerPayment(number, dto, employee.id);
+    return this.registerPayment(number, dto, employee.id, false, false, employee.roles.includes('CASHIER') || employee.roles.includes('MANAGER'));
   }
 
-  private async registerPayment(number: string, dto: PayTabDto, employeeId: string, onlyWithoutDebt = false, onCredit = false) {
+  private async registerPayment(number: string, dto: PayTabDto, employeeId: string, onlyWithoutDebt = false, onCredit = false, needsShift = false) {
     try {
       return await this.db.$transaction(async (tx) => {
         const requestId = dto.requestId ?? randomUUID();
@@ -228,10 +231,12 @@ export class CheckoutController {
         const { registered, tab, items, amountInCents, paidInCents } = current;
         if (registered.openedAt.toISOString() !== dto.openedAt) throw new ConflictException('A comanda mudou. Consulte novamente.');
         if (onlyWithoutDebt && current.remainingInCents !== 0) throw new ConflictException("A comanda possui saldo devedor. Encaminhe ao caixa.");
-        if (onCredit && (!registered.customerId || current.remainingInCents <= 0)) throw new BadRequestException('Fiado exige cliente cadastrado e saldo devedor positivo.');
+        if (onCredit && (!registered.customerId || current.remainingInCents <= 0)) throw new BadRequestException('O encerramento com saldo devedor exige cliente cadastrado e valor pendente positivo.');
         if (onCredit && current.remainingInCents !== dto.expectedBalanceInCents) throw new ConflictException('O saldo mudou. Consulte novamente.');
         const result = onCredit ? { closed: true, remainingInCents: 0 } : applyPayment(amountInCents, paidInCents, dto.amountInCents, dto.expectedBalanceInCents);
+        const cashShiftId = needsShift ? await requireOpenCashShift(tx, employeeId) : undefined;
         if (!onCredit) await tx.paymentReceipt.create({ data: {
+          cashShiftId,
           requestId, number, openedAt: registered.openedAt, amountInCents: dto.amountInCents,
           remainingInCents: result.remainingInCents, closed: result.closed, method: dto.method, employeeId,
         } });
@@ -256,6 +261,7 @@ export class CheckoutController {
           const others = await tx.tab.count({ where: { sessionId: tab.sessionId, payment: null } });
           if (others === 0) {
             await tx.serviceSession.update({ where: { id: tab.sessionId }, data: { closedAt: now } });
+            await tx.restaurantTable.update({ where: { id: tab.session.tableId }, data: tableCleaningData(paymentCleaningMs, now.getTime()) });
           }
         }
         return { ...payment, ...result, ...(onCredit ? { debtInCents: current.remainingInCents } : {}) };
@@ -273,7 +279,7 @@ export class CheckoutController {
     if (!registered) throw new BadRequestException('Comanda aberta não encontrada.');
     const tab = await db.tab.findFirst({
       where: { number, session: { closedAt: null }, payment: null },
-      include: { session: { select: { tableName: true } }, shares: {
+      include: { session: { select: { tableName: true, tableId: true } }, shares: {
         where: { item: { canceledAt: null } },
         select: { amountInCents: true, item: { select: { id: true, productName: true, quantity: true, order: { select: { createdByName: true, createdAt: true } }, participants: { select: { tab: { select: { number: true } } } } } } },
         orderBy: { item: { order: { createdAt: 'asc' } } },

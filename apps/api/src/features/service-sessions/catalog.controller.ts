@@ -1,3 +1,4 @@
+import { effectiveTableStatus, tableCleaningData, transferCleaningMs } from './table-state.js';
 import { Access } from '../identity/access.guard.js';
 import {
   Body,
@@ -9,10 +10,14 @@ import {
   NotFoundException,
   Param,
 } from '@nestjs/common';
-import { IsUUID, Length } from 'class-validator';
+import { IsIn, IsUUID, Length } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client.js';
 import { catalogRelations } from './pricing.js';
 import { PrismaService } from './prisma.service.js';
+
+class TableStatusDto {
+  @IsIn(['FREE', 'OCCUPIED']) status: 'FREE' | 'OCCUPIED';
+}
 
 class TransferTableDto {
   @IsUUID()
@@ -60,6 +65,7 @@ export class CatalogController {
   }
 
   @Get('tables')
+  @Header('Cache-Control', 'no-store')
   async tables() {
     const tables = await this.prisma.restaurantTable.findMany({
       orderBy: { id: 'asc' },
@@ -77,11 +83,28 @@ export class CatalogController {
         },
       },
     });
-    return tables.map(({ sessions, ...table }) => ({
+    return tables.map(({ sessions, occupancy, ...table }) => ({
       ...table,
       tabNumbers: sessions[0]?.tabs.map(({ number }) => number) ?? [],
-      status: sessions.length ? 'OCCUPIED' : 'FREE',
+      status: effectiveTableStatus({ occupancy, availableAt: table.availableAt }, sessions.length > 0),
     }));
+  }
+
+  @Patch('tables/:id/status')
+  @Access(['WAITER'])
+  async status(@Param('id') id: string, @Body() dto: TableStatusDto) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const table = await tx.restaurantTable.findUnique({ where: { id }, include: { sessions: { where: { closedAt: null, tabs: { some: { payment: null } } }, take: 1, select: { id: true } } } });
+        if (!table) throw new NotFoundException('Mesa não encontrada.');
+        if (dto.status === 'FREE' && table.sessions.length) throw new ConflictException('Finalize ou transfira as comandas antes de liberar a mesa.');
+        await tx.restaurantTable.update({ where: { id }, data: { occupancy: dto.status, availableAt: null } });
+        return { status: dto.status };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') throw new ConflictException('A mesa mudou. Atualize antes de continuar.');
+      throw error;
+    }
   }
 
   @Get('tables/:id/attendance')
@@ -143,13 +166,14 @@ export class CatalogController {
             select: {
               id: true,
               name: true,
-              sessions: { where: { closedAt: null }, take: 1 },
+              occupancy: true, availableAt: true,
+              sessions: { where: { closedAt: null, tabs: { some: { payment: null } } }, take: 1 },
             },
           });
           if (!destination)
             throw new NotFoundException('Mesa de destino não encontrada.');
-          if (destination.sessions.length)
-            throw new ConflictException('A mesa de destino está ocupada.');
+          if (effectiveTableStatus(destination, destination.sessions.length > 0) !== 'FREE')
+            throw new ConflictException('A mesa de destino está ocupada ou aguardando limpeza.');
           const updated = await tx.serviceSession.updateMany({
             where: { id: dto.sessionId, tableId: id, closedAt: null },
             data: { tableId: destination.id, tableName: destination.name },
@@ -158,6 +182,8 @@ export class CatalogController {
             throw new ConflictException(
               'O atendimento mudou. Atualize a lista de mesas.',
             );
+          await tx.restaurantTable.update({ where: { id }, data: tableCleaningData(transferCleaningMs) });
+          await tx.restaurantTable.update({ where: { id: destination.id }, data: { occupancy: 'OCCUPIED', availableAt: null } });
           return { tableId: destination.id };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

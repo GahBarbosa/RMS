@@ -10,7 +10,7 @@ function setup() {
   const saved = { id: 'session', tableId: 'table-1', createdAt: new Date('2026-11-20T12:00:00Z'), tabs: [{ id: 'tab-1', number: '1' }] };
   const tx = {
     order: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
-    restaurantTable: { findUnique: vi.fn().mockResolvedValue({ id: 'table-1', name: '01' }) },
+    restaurantTable: { update: vi.fn(), findUnique: vi.fn().mockResolvedValue({ id: 'table-1', name: '01' }) },
     registeredTab: { findMany: vi.fn().mockResolvedValue([{ number: '1', customerName: 'Maria', customerPhone: '11999999999' }]) },
     product: { findMany: vi.fn().mockResolvedValue([product()]) },
     tab: { findMany: vi.fn().mockResolvedValue([]), createMany: vi.fn() },

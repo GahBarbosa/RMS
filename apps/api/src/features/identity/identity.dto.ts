@@ -1,4 +1,5 @@
 import {
+  IsUUID,
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
@@ -30,4 +31,8 @@ export class CreateEmployeeDto extends LoginDto {
   @ArrayUnique()
   @IsEnum(EmployeeRole, { each: true })
   roles: EmployeeRole[];
+}
+
+export class DemoLoginDto {
+  @IsUUID() employeeId: string;
 }

@@ -1,3 +1,9 @@
+import { MenuController } from './features/menu/menu.controller.js';
+import { MenuService } from './features/menu/menu.service.js';
+import { CashDrawerController } from './features/cash-shifts/cash-drawer.controller.js';
+import { CashDrawerService } from './features/cash-shifts/cash-drawer.service.js';
+import { CashShiftController } from './features/cash-shifts/cash-shift.controller.js';
+import { CashShiftService } from './features/cash-shifts/cash-shift.service.js';
 import { DailyCountController } from "./features/stock/daily-count.controller.js";
 import { CustomersController } from "./features/customers/customers.controller.js";
 import { ScheduleController } from "./features/reception/schedule.controller.js";
@@ -30,7 +36,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ServiceSessionsModule,
     IdentityModule,
   ],
-  controllers: [DailyCountController, CustomersController, AppController, OperationsController, AvailabilityController, CheckoutController, ScheduleController],
-  providers: [AppService, ScheduleService],
+  controllers: [MenuController, CashDrawerController, CashShiftController, DailyCountController, CustomersController, AppController, OperationsController, AvailabilityController, CheckoutController, ScheduleController],
+  providers: [MenuService, AppService, ScheduleService, CashShiftService, CashDrawerService],
 })
 export class AppModule {}

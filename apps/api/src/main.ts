@@ -8,7 +8,7 @@ async function bootstrap() {
   });
 
   app.enableCors({
-    origin: "http://localhost:3000",
+    origin: (process.env.RMS_WEB_ORIGINS ?? "http://localhost:3000").split(",").map((origin) => origin.trim()).filter(Boolean),
     credentials: true,
   });
 

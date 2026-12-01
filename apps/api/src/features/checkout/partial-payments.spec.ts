@@ -22,9 +22,11 @@ function setup() {
   type Receipt = { requestId: string; number: string; openedAt: Date; amountInCents: number; method: string; closed: boolean; remainingInCents: number; createdAt: Date };
   const receipts: Receipt[] = [];
   const tx = {
+    restaurantTable: { update: vi.fn() },
+    cashShift: { findFirst: vi.fn().mockResolvedValue({ id: "shift", drawerId: "drawer" }) },
     registeredTab: { findMany: vi.fn().mockResolvedValue([{ number: "123", openedAt }]), findUnique: vi.fn().mockResolvedValue({ number: '123', openedAt, customerName: 'Maria Silva', customerPhone: '11999999999' }), update: vi.fn() },
     tab: {
-      findFirst: vi.fn().mockResolvedValue({ id: 'tab', sessionId: 'session', session: { tableName: '02' }, shares: [{ amountInCents: 10000, item: { id: 'item', productName: 'Produto', quantity: 2, order: { createdByName: 'Garçom', createdAt: openedAt }, participants: [{ tab: { number: '123' } }] } }] }),
+      findFirst: vi.fn().mockResolvedValue({ id: 'tab', sessionId: 'session', session: { tableId: 'table', tableName: '02' }, shares: [{ amountInCents: 10000, item: { id: 'item', productName: 'Produto', quantity: 2, order: { createdByName: 'Garçom', createdAt: openedAt }, participants: [{ tab: { number: '123' } }] } }] }),
       count: vi.fn().mockResolvedValue(0),
     },
     orderItem: { findUniqueOrThrow: vi.fn().mockResolvedValue({ participants: [{ tab: { number: "123", payment: null } }] }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
@@ -52,6 +54,7 @@ describe('Pagamentos parciais no controller', () => {
       statement: { paidInCents: 4000, remainingInCents: 6000, payments: [{ method: 'PIX', amountInCents: 4000 }] },
     });
     expect(tx.registeredTab.update).not.toHaveBeenCalled();
+    expect(tx.restaurantTable.update).not.toHaveBeenCalled();
     expect(tx.tabPayment.create).not.toHaveBeenCalled();
     await controller.pay('123', first, request);
     expect(receipts).toHaveLength(1);
@@ -60,6 +63,7 @@ describe('Pagamentos parciais no controller', () => {
     expect(tx.tabPayment.create).toHaveBeenCalledOnce();
     expect(tx.tabPayment.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ amountInCents: 10000 }) }));
     expect(tx.registeredTab.update).toHaveBeenCalledOnce();
+    expect(tx.restaurantTable.update).toHaveBeenCalledWith({ where: { id: "table" }, data: { occupancy: "CLEANING", availableAt: expect.any(Date) } });
   });
   it('não grava quando o valor supera o saldo e rejeita id reutilizado com outro valor', async () => {
     const { controller, tx, openedAt } = setup();
@@ -76,7 +80,7 @@ describe('Cancelamento de produtos', () => {
     const { controller, tx } = setup();
     const itemId = '11111111-1111-4111-8111-111111111111';
     tx.tab.findFirst.mockResolvedValueOnce({
-      id: 'tab', sessionId: 'session', session: { tableName: '02' },
+      id: 'tab', sessionId: 'session', session: { tableId: 'table', tableName: '02' },
       shares: [{ amountInCents: 10000, item: { id: itemId, productName: 'Produto', quantity: 2, order: { createdByName: 'Garçom', createdAt: new Date() }, participants: [{ tab: { number: '123' } }] } }],
     });
     await controller.cancel('123', itemId, { reason: 'Cliente desistiu' }, { headers: {} } as Request);
@@ -86,7 +90,7 @@ describe('Cancelamento de produtos', () => {
     const { controller, tx } = setup();
     const itemId = '11111111-1111-4111-8111-111111111111';
     tx.tab.findFirst.mockResolvedValueOnce({
-      id: 'tab', sessionId: 'session', session: { tableName: '02' },
+      id: 'tab', sessionId: 'session', session: { tableId: 'table', tableName: '02' },
       shares: [{ amountInCents: 10000, item: { id: itemId, productName: 'Produto', quantity: 2, order: { createdByName: 'Garçom', createdAt: new Date() }, participants: [{ tab: { number: '123' } }] } }],
     });
     tx.paymentReceipt.count.mockResolvedValueOnce(1);

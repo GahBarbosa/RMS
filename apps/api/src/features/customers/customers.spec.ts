@@ -14,8 +14,10 @@ function setup(paid = 500, customerId: string | null = 'customer') {
   const closing = { id: 'closing', number: '18', openedAt, amountInCents: 1500 };
   const debt = { id: 'debt', amountInCents: 1000, paidInCents: 0 };
   const tx = {
+    restaurantTable: { update: vi.fn() },
+    cashShift: { findFirst: vi.fn().mockResolvedValue({ id: "shift", drawerId: "drawer" }) },
     registeredTab: { findUnique: vi.fn().mockResolvedValue(registered), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    tab: { findFirst: vi.fn().mockResolvedValue({ id: 'tab', sessionId: 'session', session: { tableName: '02' }, shares: [{ amountInCents: 1500, item: { id: 'item', productName: 'Suco', quantity: 1, order: { createdByName: 'João', createdAt: openedAt }, participants: [{ tab: { number: '18' } }] } }] }), count: vi.fn().mockResolvedValue(0) },
+    tab: { findFirst: vi.fn().mockResolvedValue({ id: 'tab', sessionId: 'session', session: { tableId: 'table', tableName: '02' }, shares: [{ amountInCents: 1500, item: { id: 'item', productName: 'Suco', quantity: 1, order: { createdByName: 'João', createdAt: openedAt }, participants: [{ tab: { number: '18' } }] } }] }), count: vi.fn().mockResolvedValue(0) },
     paymentReceipt: { findUnique: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue(paid ? [{ amountInCents: paid }] : []), create: vi.fn() },
     tabPayment: { create: vi.fn().mockResolvedValue(closing), findUnique: vi.fn().mockResolvedValue({ ...closing, debt }) },
     serviceSession: { update: vi.fn() },

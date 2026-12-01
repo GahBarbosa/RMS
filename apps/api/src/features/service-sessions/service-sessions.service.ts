@@ -1,3 +1,4 @@
+import { effectiveTableStatus } from './table-state.js';
 import {
   BadRequestException,
   ConflictException,
@@ -62,6 +63,7 @@ export class ServiceSessionsService {
               where: { id: dto.tableId },
             });
             if (!table) throw new BadRequestException('Mesa inválida.');
+            if (effectiveTableStatus(table) === 'CLEANING') throw new ConflictException('A mesa está aguardando limpeza. Libere-a antes de iniciar o atendimento.');
             const tabs = new Map<string, string>(
               dto.tabs.map(({ number }) => [number, randomUUID()]),
             );
@@ -139,6 +141,7 @@ export class ServiceSessionsService {
               }
             }
 
+            await tx.restaurantTable.update({ where: { id: table.id }, data: { occupancy: 'OCCUPIED', availableAt: null } });
             const active = await tx.serviceSession.findFirst({
               where: { tableId: table.id, closedAt: null },
               include: sessionInclude,

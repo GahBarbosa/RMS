@@ -8,6 +8,7 @@ const now = new Date('2026-11-18T12:00:00Z');
 function setup(age: number, changed = false) {
   const paidAt = new Date(now.getTime() - age);
   const tx = {
+    restaurantTable: { update: vi.fn() },
     tabPayment: { findUnique: vi.fn().mockResolvedValue({
       number: '123', paidAt, customerName: 'Cliente', customerPhone: '11999999999',
       tab: { session: { id: 'session', tableId: 'table' } },

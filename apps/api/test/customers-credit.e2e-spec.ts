@@ -24,6 +24,8 @@ describe.skipIf(process.env.RMS_CREDIT_DB_TEST !== '1')('Clientes e fiado — AP
     try {
       await expect(db.$transaction(async (tx) => {
         await tx.employee.create({ data: { id: employeeId, username: suffix, name: 'Operador de teste', passwordHash: 'test', roles: ['MANAGER'] } });
+        const drawer = await tx.cashDrawer.create({ data: { name: randomUUID(), requestId: randomUUID(), balanceInCents: 0 } });
+        const cashShift = await tx.cashShift.create({ data: { drawerId: drawer.id, drawerName: drawer.name, employeeId, employeeName: 'Operador de teste', requestId: randomUUID(), openingInCents: 0 } });
         const transactional = new Proxy(tx, { get(target, key) { if (key === 'onModuleDestroy') return undefined; return key === '$transaction' ? (callback: (value: typeof tx) => unknown) => callback(tx) : Reflect.get(target, key); } }) as unknown as PrismaService;
         const module = await Test.createTestingModule({ controllers: [CustomersController, CheckoutController, OperationsController], providers: [AccessGuard, { provide: PrismaService, useValue: transactional }, { provide: IdentityService, useValue: { employee: async () => ({ id: employeeId, roles }) } }] }).compile();
         app = module.createNestApplication();
@@ -57,6 +59,9 @@ describe.skipIf(process.env.RMS_CREDIT_DB_TEST !== '1')('Clientes e fiado — AP
         expect(await tx.customerDebt.count({ where: { customerId } })).toBe(1);
         expect((await tx.registeredTab.findUniqueOrThrow({ where: { number: tabNumber } })).closedAt).not.toBeNull();
         expect((await tx.serviceSession.findUniqueOrThrow({ where: { id: session.id } })).closedAt).not.toBeNull();
+        const cleaning = await tx.restaurantTable.findUniqueOrThrow({ where: { id: table.id } });
+        expect(cleaning.occupancy).toBe('CLEANING');
+        expect(cleaning.availableAt!.getTime() - Date.now()).toBeGreaterThan(290000);
         roles = ['RECEPTION'];
         await request(server).get('/customers/accounts').expect(403);
         roles = ['MANAGER'];
@@ -74,6 +79,9 @@ describe.skipIf(process.env.RMS_CREDIT_DB_TEST !== '1')('Clientes e fiado — AP
         await request(server).post(`/customers/debts/${debtId}/payments`).send({ ...receipt, requestId: randomUUID(), amountInCents: 700, expectedBalanceInCents: 600 }).expect(400);
         await request(server).post(`/customers/debts/${debtId}/payments`).send({ ...receipt, requestId: randomUUID(), amountInCents: 600, expectedBalanceInCents: 600 }).expect(201);
         expect((await request(server).get(`/customers/${customerId}/account`).expect(200)).body.balanceInCents).toBe(0);
+        const receipts = await tx.customerDebtReceipt.findMany({ where: { debtId } });
+        expect(receipts).toHaveLength(2);
+        expect(receipts.every((receipt) => receipt.cashShiftId === cashShift.id)).toBe(true);
         throw rollback;
       }, { timeout: 30000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable })).rejects.toBe(rollback);
       expect(await db.customer.findUnique({ where: { id: customerId } })).toBeNull();
