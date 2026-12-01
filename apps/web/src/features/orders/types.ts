@@ -32,7 +32,8 @@ export type RestaurantTable = {
   name: string;
   sector: string;
   tabNumbers: string[];
-  status: "FREE" | "OCCUPIED";
+  status: "FREE" | "OCCUPIED" | "CLEANING";
+  availableAt?: string | null;
 };
 
 export type DraftParticipant = {

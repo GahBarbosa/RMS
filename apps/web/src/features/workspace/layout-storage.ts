@@ -1,5 +1,6 @@
+import type { PanelSize } from "./panel-sizes.ts";
 import { normalizeFormat, type PanelFormat } from "./panel-formats.ts";
-export type WorkspaceLayout = { panels: string[]; formats?: Record<string, PanelFormat>; sizes: Record<string, Record<string, number>> };
+export type WorkspaceLayout = { panels: string[]; dimensions?: Record<string, PanelSize>; uniformSize?: PanelSize; formats?: Record<string, PanelFormat>; sizes: Record<string, Record<string, number>> };
 export const emptyLayout: WorkspaceLayout = { panels: [], sizes: {} };
 
 export function parseLayout(value: string | null, allowed: readonly string[], aliases: Readonly<Record<string, string>> = {}): WorkspaceLayout {
@@ -13,8 +14,17 @@ export function parseLayout(value: string | null, allowed: readonly string[], al
         if (layout && typeof layout === "object" && Object.values(layout).every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 100)) sizes[key] = layout;
       }
     }
+    const dimensions: Record<string, PanelSize> = {};
+    if ("dimensions" in data && data.dimensions && typeof data.dimensions === "object") {
+      for (const [id, value] of Object.entries(data.dimensions)) {
+        if (!allowed.includes(id) || !value || typeof value !== "object" || !("width" in value) || !("height" in value)) continue;
+        if (typeof value.width === "number" && typeof value.height === "number" && Number.isSafeInteger(value.width) && Number.isSafeInteger(value.height) && value.width >= 1 && value.height >= 180) dimensions[id] = { width: value.width, height: value.height };
+      }
+    }
+    const uniform = "uniformSize" in data ? data.uniformSize : null;
+    const uniformSize = uniform && typeof uniform === "object" && "width" in uniform && "height" in uniform && typeof uniform.width === "number" && typeof uniform.height === "number" && Number.isSafeInteger(uniform.width) && Number.isSafeInteger(uniform.height) && uniform.width >= 1 && uniform.height >= 180 ? { width: uniform.width, height: uniform.height } : undefined;
     const formats = "formats" in data && data.formats && typeof data.formats === "object" ? Object.fromEntries(Object.entries(data.formats).filter(([id]) => allowed.includes(id)).map(([id, format]) => [id, normalizeFormat(format)])) : undefined;
-    return { ...(formats ? { formats } : {}), panels, sizes: data.panels.some((id) => typeof id === "string" && aliases[id]) ? {} : sizes };
+    return { ...(uniformSize ? { uniformSize } : {}), ...(Object.keys(dimensions).length ? { dimensions } : {}), ...(formats ? { formats } : {}), panels, sizes: data.panels.some((id) => typeof id === "string" && aliases[id]) ? {} : sizes };
   } catch { return emptyLayout; }
 }
 
@@ -33,4 +43,12 @@ export function readWorkspaceStorage(storage: Pick<Storage, "getItem">, key: str
     if (value !== null) return value;
   }
   return null;
+}
+
+// Changing a preset replaces only that panel's manual dimensions.
+export function applyPanelFormat(layout: WorkspaceLayout, id: string, format: PanelFormat): WorkspaceLayout {
+  if (!layout.panels.includes(id)) return layout;
+  const dimensions = Object.fromEntries(Object.entries(layout.dimensions ?? {}).filter(([key]) => key !== id));
+  const sizes = Object.fromEntries(Object.entries(layout.sizes).filter(([key]) => !key.endsWith("width:" + id) && !key.endsWith("height:" + id)));
+  return { ...layout, dimensions, sizes, formats: { ...layout.formats, [id]: normalizeFormat(format) } };
 }

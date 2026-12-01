@@ -1,6 +1,8 @@
 "use client";
 
 import "@/features/identity/identity.css";
+import { useDemo } from "@/features/demo/DemoProvider";
+import { roleNames } from "@/features/identity/identity-api";
 import { useTheme } from "@/features/identity/ThemeChoice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +14,7 @@ import { identityRequest, type Employee } from "@/features/identity/identity-api
 
 export default function LoginPage() {
   const router = useRouter();
+  const demo = useDemo();
   const theme = useTheme();
   const [error, setError] = useState("");
   const [visible, setVisible] = useState(false);
@@ -24,9 +27,21 @@ export default function LoginPage() {
       </aside>
       <section className="ri-login-content">
 
-        <h1>Entrar</h1>
-        <p>Acesse sua área de trabalho.</p>
-        <form className="ri-form" onSubmit={async (event) => {
+        <h1>{demo.mode === 'demo' ? 'Explore o RMS' : 'Entrar'}</h1>
+        <p>{demo.mode === 'demo' ? 'Escolha uma função para conhecer o sistema.' : 'Acesse sua área de trabalho.'}</p>
+        {demo.mode === 'loading' && <p role="status">Verificando ambiente…</p>}
+        {demo.mode === 'error' && <p role="alert">Não foi possível consultar o ambiente. Recarregue a página para tentar novamente.</p>}
+        {demo.mode === 'demo' && <>
+          <div className="demo-login-notice"><strong>AMBIENTE DE DEMONSTRAÇÃO · SQLITE</strong><p>Usuários, clientes e pedidos são fictícios. A entrada não exige senha. Dados e alterações podem ser reiniciados e não são compartilhados entre instâncias do servidor.</p><p>Não use para operação real nem informe dados pessoais reais. O caixa demonstrativo já possui um turno aberto para explorar os recebimentos.</p></div>
+          <div className="demo-profiles" aria-label="Perfis de demonstração">{demo.employees.map((profile) => <button key={profile.id} type="button" disabled={busy} onClick={async () => {
+            if (busy) return; setBusy(true); setError('');
+            try { await identityRequest('demo-login', 'POST', { employeeId: profile.id }); const employee = await identityRequest<Employee>('me'); router.replace(landingPath(employee.roles)); }
+            catch (cause) { setError(cause instanceof Error ? cause.message : 'Falha ao entrar na demonstração.'); }
+            finally { setBusy(false); }
+          }}><span>{profile.name}<small>{profile.roles.map((role) => roleNames[role]).join(' · ')}</small></span><span aria-hidden="true">→</span></button>)}</div>
+          {error && <p role="alert">{error}</p>}
+        </>}
+        {demo.mode === 'normal' && <form className="ri-form" onSubmit={async (event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
           setBusy(true);
@@ -50,7 +65,7 @@ export default function LoginPage() {
           </div>
           {error && <p role="alert">{error}</p>}
           <Button type="submit" className="ri-primary" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</Button>
-        </form>
+        </form>}
       </section>
     </main>
   );

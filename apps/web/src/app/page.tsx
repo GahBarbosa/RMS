@@ -1,5 +1,37 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { ArrowDown, ArrowUpRight, Check, ChefHat, CreditCard, DoorOpen, Package, Users, Utensils, Wine } from "lucide-react";
+import "./home.css";
 
+export const metadata: Metadata = {
+  title: "RMS — Um ecossistema para restaurantes",
+  description: "Um projeto autoral que conecta atendimento, produção e gestão de restaurantes. Conheça o problema, as decisões e explore o RMS em funcionamento.",
+};
+const areas = [
+  { name: "Portaria", icon: DoorOpen, text: "A chegada vira uma comanda. Clientes, mesas e reservas começam a se conectar." },
+  { name: "Garçom", icon: Utensils, text: "Pedidos e personalizações em poucos passos, com a operação pensada para o celular." },
+  { name: "Cozinha e bar", icon: ChefHat, text: "Cada lote chega à sua estação. O preparo pode avançar por inteiro ou parcialmente." },
+  { name: "Caixa", icon: CreditCard, text: "Consumo, pagamentos parciais e fechamento, sem perder o que cada pessoa deve." },
+  { name: "Estoque", icon: Package, text: "Saldos, movimentações e contagem diária para acompanhar o que está disponível." },
+  { name: "Gerente", icon: Users, text: "Uma visão das áreas, da equipe e das gavetas, em uma área de trabalho personalizável." },
+];
 export default function Home() {
-  redirect("/operacao");
+  return <main className="rms-home-home">
+    <nav className="rms-home-navigation" aria-label="Conheça o projeto"><span>RESTAURANT MANAGEMENT SYSTEM</span><div><a href="#projeto">O projeto</a><a href="#ecossistema">Ecossistema</a><Link href="/login">Acessar <ArrowUpRight size={14} /></Link></div></nav>
+    <section className="rms-home-hero" aria-labelledby="home-title">
+      <div className="rms-home-heroCopy"><p className="rms-home-eyebrow"><span />Projeto autoral · em desenvolvimento</p><h1 id="home-title">Um restaurante inteiro.<br /><em>Um fluxo conectado.</em></h1><p className="rms-home-intro">Da primeira comanda ao fechamento do caixa, cada decisão em um restaurante afeta outra área. O RMS nasce para conectar essas partes.</p><div className="rms-home-heroActions"><Link className="rms-home-primary" href="/login">Explorar o sistema <ArrowUpRight size={18} /></Link><a className="rms-home-secondary" href="#projeto">Conhecer a ideia <ArrowDown size={16} /></a></div><p className="rms-home-caption">Um projeto de portfólio para experimentar software diante de problemas reais.</p></div>
+      <div className="rms-home-flow" aria-label="Exemplo ilustrativo do fluxo de um pedido"><header><span>DA MESA À PRODUÇÃO</span><span>Exemplo de fluxo</span></header><div className="rms-home-table"><span>Mesa</span><strong>01</strong><div><span>Comandas</span><p>101 <span>+</span> 102</p></div></div><ol>{[
+        { icon: DoorOpen, title: "Receber", detail: "Uma comanda para cada pessoa." },
+        { icon: Utensils, title: "Pedir", detail: "Um produto. Personalizações e divisão do valor." },
+        { icon: Wine, title: "Preparar", detail: "Bar e cozinha acompanham o mesmo pedido." },
+        { icon: CreditCard, title: "Fechar", detail: "Cada cliente paga a sua parte." },
+      ].map(({ icon: Icon, title, detail }, index) => <li key={title}><span className="rms-home-stepIcon"><Icon size={18} strokeWidth={1.3} /></span><div><strong>{title}</strong><p>{detail}</p></div><span className="rms-home-stepNumber">0{index + 1}</span></li>)}</ol><footer><Check size={14} />As áreas mudam. A informação continua conectada.</footer></div>
+    </section>
+    <section id="projeto" className="rms-home-story" aria-labelledby="project-title"><div><p className="rms-home-eyebrow">01 / O projeto</p><h2 id="project-title">Construir além<br />de uma tela bonita.</h2></div><div className="rms-home-storyText"><p>Estou desenvolvendo o RMS para criar um ecossistema de restaurante: um lugar em que atendimento, produção e gestão trabalham sobre os mesmos dados, cada um com uma interface adequada à sua rotina.</p><p>Quero demonstrar o funcionamento ao vivo e tornar visíveis as decisões por trás do software. O objetivo é enfrentar situações concretas — pedidos que mudam, produtos compartilhados, pagamentos em partes e operadores agindo ao mesmo tempo — e transformar essas dificuldades em regras que funcionam juntas.</p><span className="rms-home-note">Projeto em evolução. O que está disponível hoje é uma etapa dessa construção.</span></div></section>
+    <section className="rms-home-problem" aria-labelledby="problem-title"><p className="rms-home-eyebrow">02 / Um problema concreto</p><div className="rms-home-problemHeading"><h2 id="problem-title">Dividir a conta não deveria<br />duplicar o pedido.</h2><p>Duas pessoas dividem uma porção, mas a cozinha precisa preparar apenas uma. Parece simples, até o sistema precisar manter produção, consumo e cobrança consistentes.</p></div><div className="rms-home-solution"><div><span className="rms-home-number">01</span><h3>Um produto físico</h3><p>A quantidade enviada à produção continua sendo uma, mesmo com mais de uma comanda participando.</p></div><div><span className="rms-home-number">02</span><h3>Participações separadas</h3><p>Cada comanda guarda sua parte financeira. A divisão do valor não cria produtos extras.</p></div><div><span className="rms-home-number">03</span><h3>O mesmo histórico</h3><p>Personalizações, responsável pelo pedido e recebimentos seguem vinculados ao consumo.</p></div></div><p className="rms-home-problemFootnote">Essa separação entre quantidade física e participação financeira já faz parte do domínio do RMS.</p></section>
+    <section id="ecossistema" className="rms-home-ecosystem" aria-labelledby="ecosystem-title"><div className="rms-home-sectionHeading"><div><p className="rms-home-eyebrow">03 / O ecossistema</p><h2 id="ecosystem-title">Cada função tem sua rotina.<br />Todas fazem parte do serviço.</h2></div><p>Interfaces diferentes para responsabilidades diferentes, conectadas pelo mesmo atendimento.</p></div><div className="rms-home-areaGrid">{areas.map(({ name, icon: Icon, text }) => <article key={name}><Icon size={23} strokeWidth={1.3} /><h3>{name}</h3><p>{text}</p></article>)}</div></section>
+    <section className="rms-home-future" aria-labelledby="future-title"><div><p className="rms-home-eyebrow">04 / O que vem pela frente</p><h2 id="future-title">Testar, aprender<br />e continuar construindo.</h2></div><div><p>A proposta é evoluir o projeto a partir das dificuldades da operação, completando os fluxos e verificando como eles se comportam juntos.</p><ul><li>Conectar melhor reservas, chegada e atendimento.</li><li>Aprofundar os ajustes financeiros e a rastreabilidade.</li><li>Evoluir na direção de uma operação local, com menos dependência da nuvem.</li></ul><small>São objetivos de evolução, não recursos apresentados como concluídos.</small></div></section>
+    <section className="rms-home-explore" aria-labelledby="explore-title"><p className="rms-home-eyebrow">CONHEÇA NA PRÁTICA</p><h2 id="explore-title">A melhor forma de entender<br />é acompanhar o fluxo.</h2><p>Entre no RMS e explore as áreas disponíveis. No ambiente de demonstração, você escolhe um perfil e usa dados fictícios para conhecer a operação.</p><Link className="rms-home-primary" href="/login">Entrar no RMS <ArrowUpRight size={18} /></Link><small>Quando a demonstração estiver ativa, ela será identificada na tela de entrada.</small></section>
+    <footer className="rms-home-footer"><Link href="/">RMS<span>Um ecossistema para restaurantes.</span></Link><span>Projeto autoral · TypeScript · Next.js · NestJS · Prisma</span></footer>
+  </main>;
 }

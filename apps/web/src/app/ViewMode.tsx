@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoProvider, DemoNotice } from "@/features/demo/DemoProvider";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState, useEffect, type ReactNode } from "react";
@@ -14,7 +15,8 @@ import { PaletteChoice, PaletteRoot } from "@/features/appearance/PaletteChoice"
 import "@/features/appearance/palette.css";
 
 const routes: Record<string, [label: string, parent?: string]> = {
-  "/login": ["Entrar"],
+  "/": ["Projeto RMS"],
+  "/login": ["Entrar", "/"],
   "/operacao": ["Operação"],
   "/operacao/garcom": ["Garçom", "/operacao"],
   "/operacao/garcom/mesas": ["Mesas e comandas", "/operacao/garcom"],
@@ -102,7 +104,7 @@ export default function ViewMode({ children }: { children: ReactNode }) {
   }
 
   return (
-    <TooltipProvider>
+    <DemoProvider><TooltipProvider>
       <Toaster closeButton position="top-right" offset={96} richColors={false} visibleToasts={5} />
       <PaletteRoot />
       <header className="rms-topbar" data-theme={theme}>
@@ -122,14 +124,15 @@ export default function ViewMode({ children }: { children: ReactNode }) {
             <Suspense><Logout /></Suspense>
           </div>
         </details>
-        <span className="rms-navbar-brand"><span aria-hidden="true" />RMS</span>
+        <Link href="/" className="rms-navbar-brand" aria-label="RMS · página inicial"><span aria-hidden="true" />RMS</Link>
         </nav>
         <Suspense><Navigation /></Suspense>
+        <DemoNotice />
         <div id="rms-progress-host" />
       </header>
       <div className="rms-viewport" data-mobile={mobile} data-theme={theme}>
         {children}
       </div>
-    </TooltipProvider>
+    </TooltipProvider></DemoProvider>
   );
 }

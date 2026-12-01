@@ -18,7 +18,7 @@ export function PanelFormatControl({ title, format, columns, onPreview, onCommit
   function clearTimer() { if (timer.current) clearTimeout(timer.current); timer.current = null; }
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return <Popover.Root open={open} onOpenChange={setOpen}><div className="workspace-format-control" onDragStart={(event) => event.preventDefault()} onKeyDown={(event) => { if (event.key === "Escape") { setOpen(false); onPreview(null); } }}>
-    <Popover.Trigger render={<Button variant="ghost" size="icon" />} aria-label={`Formato de ${title}`} aria-expanded={open} title="Formato: clique para escolher ou segure e arraste" style={{ touchAction: "none" }}
+    <Popover.Trigger render={<Button variant="ghost" size="icon" className="workspace-format-trigger" />} aria-label={`Formato de ${title}`} aria-expanded={open} title={`Formato ${format.columns}:${format.rows}: clique para escolher ou segure e arraste`} style={{ touchAction: "none" }}
       onClick={(event) => { if (held.current) event.preventDefault(); held.current = false; }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -37,10 +37,10 @@ export function PanelFormatControl({ title, format, columns, onPreview, onCommit
       }}
       onPointerUp={() => { clearTimer(); if (gesture.current?.active) onCommit(gesture.current.next); gesture.current = null; setEditing(false); onPreview(null); }}
       onPointerCancel={() => { clearTimer(); gesture.current = null; setEditing(false); onPreview(null); }}
-    ><Scaling /></Popover.Trigger>
+    ><Scaling /><span aria-hidden="true">{format.columns}:{format.rows}</span></Popover.Trigger>
     {editing && <span role="status" className="workspace-format-preview">{format.columns}:{format.rows}</span>}
-    {open && <Popover.Portal><Popover.Positioner side="bottom" align="end" sideOffset={6} style={{ zIndex: 80 }}><Popover.Popup className="workspace-format-menu" role="group" aria-label="Colunas e linhas" style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
-      {Array.from({ length: 4 }, (_, row) => Array.from({ length: columns }, (_, column) => <button type="button" key={`${column}:${row}`} aria-pressed={format.columns === column + 1 && format.rows === row + 1} onClick={() => { onCommit({ columns: column + 1, rows: row + 1 }); setOpen(false); }}>{column + 1}:{row + 1}</button>))}
+    {open && <Popover.Portal><Popover.Positioner side="bottom" align="end" sideOffset={6} style={{ zIndex: 80 }}><Popover.Popup className="workspace-format-menu" role="group" aria-label="Colunas e linhas" style={{ gridTemplateColumns: `repeat(4, 1fr)` }}>
+      {Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, column) => <button type="button" key={`${column}:${row}`} disabled={column + 1 > columns} title={column + 1 > columns ? `Configure pelo menos ${column + 1} colunas na área de trabalho` : `${column + 1} colunas e ${row + 1} linhas`} aria-pressed={format.columns === column + 1 && format.rows === row + 1} onClick={() => { onCommit({ columns: column + 1, rows: row + 1 }); setOpen(false); }}>{column + 1}:{row + 1}</button>))}
     </Popover.Popup></Popover.Positioner></Popover.Portal>}
   </div></Popover.Root>;
 }

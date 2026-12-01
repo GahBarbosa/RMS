@@ -59,3 +59,16 @@ test("remover uma janela preserva seu formato para quando ela for fixada novamen
   const restored = parseLayout(JSON.stringify({ panels: ["products"], formats: { lookup: { columns: 2, rows: 2 } }, sizes: {} }), allowed);
   assert.deepEqual(addPanel(restored, "lookup", allowed).formats?.lookup, { columns: 2, rows: 2 });
 });
+
+test('preserva dimensões reais ao reordenar e valida o armazenamento sem limitar altura', () => {
+  const dimensions = { lookup: { width: 900, height: 5000 }, products: { width: 400, height: 600 } };
+  const restored = parseLayout(JSON.stringify({ panels: ['lookup', 'products'], dimensions: { ...dimensions, admin: { width: 400, height: 800 }, count: { width: 'bad', height: -1 } }, sizes: {} }), allowed);
+  assert.deepEqual(restored.dimensions, dimensions);
+  assert.deepEqual(addPanel(restored, 'products', allowed, 'lookup').dimensions, dimensions);
+  const removed = { ...restored, panels: ['products'] };
+  assert.deepEqual(addPanel(removed, 'lookup', allowed).dimensions, dimensions);
+});
+test('salva tamanho uniforme sem substituir tamanhos independentes', () => {
+  const layout = { panels: ['lookup'], sizes: {}, uniformSize: { width: 600, height: 2000 }, dimensions: { lookup: { width: 400, height: 500 } } };
+  assert.deepEqual(parseLayout(JSON.stringify(layout), allowed), layout);
+});

@@ -13,9 +13,9 @@ export function CreditCloseButton({ statement, onClosed, disabled = false, onBus
   if (!statement.customerId || statement.remainingInCents <= 0) return null;
   const value = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(statement.remainingInCents / 100);
   return <>
-    <Button type="button" variant="ghost" className="checkout-text-action" disabled={disabled || busy} onClick={() => { setError(""); setOpen(true); }}>Encerrar no fiado</Button>
+    <Button type="button" variant="ghost" className="checkout-text-action" disabled={disabled || busy} onClick={() => { setError(""); setOpen(true); }}>Encerrar com saldo devedor</Button>
     <AlertDialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
-      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Encerrar comanda {statement.number} no fiado?</AlertDialogTitle><AlertDialogDescription>O saldo de {value} ficará pendente na conta de {statement.customerName}. Os pagamentos já registrados serão preservados. A comanda será encerrada e deixará de ocupar a mesa.</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Encerrar comanda {statement.number} com saldo devedor?</AlertDialogTitle><AlertDialogDescription>O saldo de {value} ficará pendente na conta de {statement.customerName}. Os pagamentos já registrados serão preservados. A comanda será encerrada e deixará de ocupar a mesa.</AlertDialogDescription></AlertDialogHeader>
         {error && <p role="alert">{error}</p>}
         <AlertDialogFooter><AlertDialogCancel variant="ghost" disabled={busy}>Voltar</AlertDialogCancel><Button disabled={busy} onClick={async () => {
           if (pending.current) return;
@@ -27,7 +27,7 @@ export function CreditCloseButton({ statement, onClosed, disabled = false, onBus
             window.dispatchEvent(new Event("rms-tabs-closed")); window.dispatchEvent(new Event("rms-reception-changed")); setOpen(false); onClosed();
           } catch (cause) { setError(errorMessage(cause)); }
           finally { pending.current = false; setBusy(false); onBusyChange?.(false); }
-        }}>{busy ? "Encerrando…" : "Confirmar fiado"}</Button></AlertDialogFooter>
+        }}>{busy ? "Encerrando…" : "Confirmar encerramento"}</Button></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   </>;

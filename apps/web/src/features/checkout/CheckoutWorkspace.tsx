@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowRight, CreditCard, LayoutDashboard, Package, ReceiptText, RefreshCw, Search, X } from "lucide-react";
+import { ArrowRight, Wallet, CreditCard, LayoutDashboard, Package, ReceiptText, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Workspace, type WorkspaceAction } from "@/features/workspace/Workspace";
@@ -12,13 +12,16 @@ import { ClosedTabsPanel } from "@/features/checkout/ClosedTabsPanel";
 import { AvailabilityPanel } from "@/features/checkout/AvailabilityPanel";
 import "@/app/operacao/caixa/disponibilidade/availability.css";
 import { Label } from "@/components/ui/label";
-import { apiRequest, identityRequest, type Employee } from "@/features/identity/identity-api";
+import { apiRequest } from "@/features/identity/identity-api";
 import { landingPath } from "@/features/identity/operation-areas";
 import { useTheme } from "@/features/identity/ThemeChoice";
 import { refreshStock } from "@/features/stock/stock-store";
 import { managerActions } from "@/features/management/manager-actions";
 import { AccessScreen } from "@/features/identity/AccessScreen";
 import { refreshReception } from "@/features/reception/refresh";
+import { useCashShift } from "./CashShiftContext";
+import { CashShiftGate } from "./CashShiftGate";
+import { CashShiftPanel } from "./CashShiftPanel";
 import { TabCheckout, errorMessage, type Statement } from "@/features/checkout/TabCheckout";
 import "@/app/operacao/dashboard.css";
 import "@/app/operacao/caixa/checkout.css";
@@ -27,7 +30,8 @@ export function CheckoutWorkspace({ manager = false }: { manager?: boolean }) {
   const theme = useTheme();
   const [tabs, setTabs] = useState<{ number: string }[]>();
   const [statement, setStatement] = useState<Statement>();
-  const [employee, setEmployee] = useState<Employee>();
+  const { employee, state: cashState } = useCashShift();
+  const hasCashShift = Boolean(cashState?.shift?.drawerId);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -38,13 +42,6 @@ export function CheckoutWorkspace({ manager = false }: { manager?: boolean }) {
   const [modalAction, setModalAction] = useState<string | null>(null);
   const loadingRef = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-    identityRequest<Employee>("me").then((current) => {
-      if (active) setEmployee(current);
-    }).catch((cause: unknown) => { if (active) setError(errorMessage(cause)); });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +49,7 @@ export function CheckoutWorkspace({ manager = false }: { manager?: boolean }) {
       setProgressHost(document.getElementById("rms-progress-host"));
       setNavbarHost(document.getElementById("rms-navbar-workspace"));
     });
+    if (!employee || (!manager && !hasCashShift)) return () => { active = false; cancelAnimationFrame(frame); };
     apiRequest<{ number: string }[]>("checkout").then((rows) => {
       if (active) setTabs(rows);
     }).catch((cause: unknown) => {
@@ -60,7 +58,7 @@ export function CheckoutWorkspace({ manager = false }: { manager?: boolean }) {
       if (active) setRefreshing(false);
     });
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [attempt]);
+  }, [attempt, employee, manager, hasCashShift, cashState?.shift?.id]);
 
   useEffect(() => {
     const refresh = () => { setRefreshing(true); setAttempt((current) => current + 1); };
@@ -84,40 +82,45 @@ export function CheckoutWorkspace({ manager = false }: { manager?: boolean }) {
   if (employee && manager && !employee.roles.includes("MANAGER")) return <AccessScreen message="Acesso exclusivo do gerente." href={landingPath(employee.roles)} action="Minha área" />;
   const canSeeOperations = employee && landingPath(employee.roles) === "/operacao";
   const actions: WorkspaceAction[] = [
+    { id: "cash-shift", defaultSize: { width: 480, height: 600 }, title: "Turno do caixa", group: "Caixa", icon: <Wallet />, content: () => <CashShiftPanel /> },
     { id: "history", defaultSize: { width: 520, height: 460 }, title: "Comandas fechadas", group: manager ? "Caixa" : "Atendimento", icon: <ReceiptText />, content: () => <ClosedTabsPanel /> },
-    { id: "lookup", defaultSize: { width: 420, height: 340 }, title: "Consultar e fechar comandas", group: manager ? "Caixa" : "Atendimento", icon: <Search />, content: () => <>{error && <p role="alert">{error}</p>}<Lookup busy={busy} refreshing={refreshing} tabs={tabs} onLoad={load} /></> },
+    { id: "lookup", defaultSize: { width: 420, height: 340 }, title: "Consultar e fechar comandas", group: manager ? "Caixa" : "Atendimento", icon: <Search />, content: () => <CashShiftGate compact>{error && <p role="alert">{error}</p>}<Lookup busy={busy} refreshing={refreshing} tabs={tabs} onLoad={load} /></CashShiftGate> },
     { id: "products", defaultSize: { width: 480, height: 460 }, title: "Produtos", group: "Disponibilidade", icon: <Package />, content: () => <AvailabilityPanel initialKind="products" /> },
     { id: "ingredients", defaultSize: { width: 460, height: 460 }, title: "Ingredientes", group: "Disponibilidade", icon: <Package />, content: () => <AvailabilityPanel initialKind="ingredients" /> },
     { id: "count", defaultSize: { width: 260, height: 180 }, title: "Quantidade de comandas", group: "Informações", icon: <ReceiptText />, content: () => <section className="dashboard-metrics"><article><span>Comandas abertas</span><strong>{tabs ? String(tabs.length).padStart(2, "0") : "—"}</strong><p>{refreshing ? "Atualizando…" : "Disponíveis para fechamento"}</p></article></section> },
     { id: "methods", defaultSize: { width: 300, height: 160 }, title: "Formas de pagamento", group: "Informações", icon: <CreditCard />, content: () => <p className="checkout-empty">Dinheiro, Pix, cartão de débito e cartão de crédito.</p> },
   ];
 
-  if (manager) actions.push(...managerActions());
+  if (manager) {
+    const tools = managerActions();
+    actions.unshift(...tools.filter((action) => action.group === "Gestão"));
+    actions.push(...tools.filter((action) => action.group !== "Gestão"));
+  }
 
   return (
     <main className="rms-dashboard checkout-dashboard workspace-page" data-theme={theme}>
-      {(refreshing || busy) && progressHost && createPortal(
+      {(manager || hasCashShift) && (refreshing || busy) && progressHost && createPortal(
         <div className="rms-refresh-progress" role="progressbar" aria-label="Atualizando caixa" />, progressHost,
       )}
       {navbarHost && createPortal(<div className="workspace-navbar-tools">
-        <div className="workspace-navbar-title">{manager ? <LayoutDashboard aria-hidden="true" /> : <CreditCard aria-hidden="true" />}<h1>{manager ? "Gerente" : "Caixa"}</h1><span>Área de trabalho</span></div>
+        <div className="workspace-navbar-title">{manager ? <LayoutDashboard aria-hidden="true" /> : <CreditCard aria-hidden="true" />}<h1>{manager ? "Gerente" : "Caixa"}</h1><span>{!manager && !hasCashShift ? "Abertura de turno" : "Área de trabalho"}</span></div>
         <Button variant="ghost" size="icon" aria-label={manager ? "Atualizar painel do gerente" : "Atualizar comandas"} title={manager ? "Atualizar painel do gerente" : "Atualizar comandas"} disabled={refreshing || busy} aria-busy={refreshing} onClick={() => { setRefreshing(true); setError(""); setAttempt((current) => current + 1); if (manager) void Promise.all([refreshReception(), refreshStock()]).catch((cause) => setError(errorMessage(cause))); }}><RefreshCw className={refreshing ? "animate-spin" : ""} /></Button>
       </div>, navbarHost)}
-      {employee ? <Workspace key={employee.id} storageKey={`rms-workspace:${manager ? "gerente" : "caixa"}:${employee.id}:v1`} legacyStorageKeys={manager ? [`rms-workspace:clientes:${employee.id}:v1`] : []} sidebarLabel={manager ? "Ferramentas do gerente" : "Ações do caixa"} actions={actions} panelAliases={{ tabs: "lookup" }} theme={theme} modalAction={modalAction} onModalAction={(id) => { setModalAction(id); if (!id) setError(""); }}
+      {employee ? <Workspace key={employee.id} storageKey={`rms-workspace:${manager ? "gerente" : "caixa"}:${employee.id}:v1`} legacyStorageKeys={manager ? [`rms-workspace:clientes:${employee.id}:v1`] : []} sidebarLabel={manager ? "Ferramentas do gerente" : "Ações do caixa"} actions={actions} panelAliases={{ tabs: "lookup" }} theme={theme} modalAction={manager || hasCashShift ? modalAction : null} onModalAction={(id) => { setModalAction(id); if (!id) setError(""); }}
         sidebarFooter={<>{manager && <nav className="manager-area-links" aria-label="Acessar áreas"><Link href="/operacao/caixa">Caixa</Link><Link href="/operacao/portaria">Portaria</Link><Link href="/operacao/garcom">Garçom</Link><Link href="/operacao/bar">Bar</Link><Link href="/operacao/cozinha">Cozinha</Link><Link href="/operacao/estoque">Estoque</Link></nav>}{canSeeOperations && <Link className="workspace-other-operations" href="/operacao"><LayoutDashboard />Outras operações</Link>}<div className="dashboard-sidebar-profile"><span>{employee.name.slice(0, 1).toUpperCase()}</span><div>{employee.name}<small>Layout salvo neste navegador</small></div></div></>}
         heading={<>{error && <p className="checkout-message" role="alert">{error}</p>}</>}
       /> : <div className="dashboard-main"><h1>{manager ? "Gerente" : "Caixa"}</h1><p role="status">{error || "Carregando área de trabalho…"}</p></div>}
-      <Dialog.Root open={!!statement} onOpenChange={(open) => { if (!open && !paying) setStatement(undefined); }}>
+      <Dialog.Root open={!!statement && (manager || hasCashShift)} onOpenChange={(open) => { if (!open && !paying) setStatement(undefined); }}>
         <Dialog.Portal>
           <Dialog.Backdrop className="checkout-modal-backdrop" />
           <Dialog.Popup className="rms-dashboard checkout-modal checkout-payment-modal" data-theme={theme}>
             <div className="checkout-modal-header"><div><p className="dashboard-eyebrow">Pagamento e fechamento</p></div><Dialog.Close render={<Button variant="ghost" size="icon" disabled={paying} aria-label="Fechar consulta" />}><X /></Dialog.Close></div>
             <Dialog.Description className="sr-only">Confira o consumo e escolha a forma de pagamento para finalizar.</Dialog.Description>
-            {statement && <TabCheckout canCancel key={statement.openedAt + statement.number} title={<Dialog.Title>Comanda <strong>{statement.number}</strong>{statement.customerName && " · " + statement.customerName}</Dialog.Title>} statement={statement} onBusyChange={setPaying} onPaid={() => {
+            {statement && <CashShiftGate compact><TabCheckout canCancel key={statement.openedAt + statement.number} title={<Dialog.Title>Comanda <strong>{statement.number}</strong>{statement.customerName && " · " + statement.customerName}</Dialog.Title>} statement={statement} onBusyChange={setPaying} onPaid={() => {
 
               setStatement(undefined);
               setTabs((rows) => rows?.filter((tab) => tab.number !== statement.number));
-            }} />}
+            }} /></CashShiftGate>}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>

@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { ChevronDown, Power, PowerOff, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/features/identity/identity-api";
@@ -13,6 +13,7 @@ type Availability = {
 export function AvailabilityPanel({ initialKind = "products" }: { initialKind?: "products" | "ingredients" }) {
   const [data, setData] = useState<Availability>();
   const kind = initialKind;
+  const accordionName = useId();
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -52,13 +53,18 @@ export function AvailabilityPanel({ initialKind = "products" }: { initialKind?: 
         <section className="availability-list" aria-label={kind === "products" ? "Disponibilidade de produtos" : "Disponibilidade de ingredientes"} aria-busy={busy}>
           {!data && <p className="checkout-empty">{busy ? "Carregando catálogo…" : "Atualize para tentar novamente."}</p>}
           {entries?.length === 0 && <p className="checkout-empty">Nenhum resultado encontrado.</p>}
-          {entries?.map((entry) => (
-            <article key={entry.id}>
-              <div><h2>{entry.name}</h2><p>{"blockedBy" in entry ? (entry.blockedBy.length ? `Ingrediente indisponível: ${entry.blockedBy.join(", ")}` : entry.active ? "Disponível para venda" : "Produto desativado") : `${entry.productCount} produto(s) vinculado(s)`}</p></div>
-              <span className="availability-status">{"available" in entry ? entry.available ? "Disponível" : "Indisponível" : entry.active ? "Ativo" : "Inativo"}</span>
-              <Button variant={entry.active ? "secondary" : "default"} disabled={busy} aria-label={`${entry.active ? "Desativar" : "Ativar"} ${entry.name}`} onClick={() => void toggle(entry.id, !entry.active)}>{entry.active ? "Desativar" : "Ativar"}</Button>
-            </article>
-          ))}
+          {data && [true, false].map((active) => {
+            const group = entries?.filter((entry) => entry.active === active) ?? [];
+            return <details className="availability-group" data-active={active} key={String(active)} name={accordionName} open={active}>
+              <summary className="availability-group-header"><h2>{active ? "Ativos" : "Inativos"}</h2><span>{group.length}</span><ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" /></summary>
+              {!group.length && <p className="availability-group-empty">{search ? "Nenhum resultado neste grupo." : active ? "Nenhum item ativo." : "Nenhum item inativo."}</p>}
+              {group.map((entry) => <article key={entry.id} data-active={entry.active}>
+                <div><h3>{entry.name}</h3><p>{"blockedBy" in entry ? [!entry.active ? "Produto desativado" : entry.available ? "Disponível para venda" : "Venda bloqueada por insumo", entry.blockedBy.length ? `Ingrediente indisponível: ${entry.blockedBy.join(", ")}` : ""].filter(Boolean).join(" · ") : `${entry.productCount} produto(s) vinculado(s)`}</p></div>
+                <span className="availability-status" data-blocked={"available" in entry && entry.active && !entry.available}>{entry.active ? "available" in entry && !entry.available ? "Bloqueado por insumo" : "Ativo" : "Inativo"}</span>
+                <Button variant="ghost" size="icon" className="availability-toggle" disabled={busy} title={`${entry.active ? "Desativar" : "Ativar"} ${entry.name}`} aria-label={`${entry.active ? "Desativar" : "Ativar"} ${entry.name}`} onClick={() => void toggle(entry.id, !entry.active)}>{entry.active ? <PowerOff size={18} strokeWidth={1.5} aria-hidden="true" /> : <Power size={18} strokeWidth={1.5} aria-hidden="true" />}</Button>
+              </article>)}
+            </details>;
+          })}
         </section>
     </div>
   );

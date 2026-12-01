@@ -35,3 +35,23 @@ test("salva formatos ao reordenar e adapta visualmente a menos colunas", () => {
   assert.equal(placePanels(moved.panels, moved.formats ?? {}, 1)[1].columns, 1);
   assert.equal(moved.formats?.a.columns, 3);
 });
+
+test("formato substitui medidas somente da janela escolhida e preserva as demais", async () => {
+  const { applyPanelFormat } = await import('./layout-storage.ts');
+  const { placeSizedPanels } = await import('./workspace-geometry.ts');
+  const layout = parseLayout(JSON.stringify({ panels: ['a', 'b'], dimensions: { a: { width: 220, height: 240 }, b: { width: 250, height: 480 } }, uniformSize: { width: 300, height: 360 }, formats: { b: { columns: 1, rows: 2 } }, sizes: { 'independent:3:width:a': { a: 50 }, 'independent:3:height:a': { 'a-content': 50 }, 'independent:3:width:b': { b: 80 } } }), ['a', 'b']);
+  for (const format of [{ columns: 2, rows: 1 }, { columns: 3, rows: 1 }, { columns: 2, rows: 2 }]) {
+    const changed = applyPanelFormat(layout, 'a', format);
+    assert.deepEqual(changed.panels, ['a', 'b']);
+    assert.deepEqual(changed.dimensions, { b: { width: 250, height: 480 } });
+    assert.deepEqual(changed.formats?.b, layout.formats?.b);
+    assert.deepEqual(changed.uniformSize, layout.uniformSize);
+    assert.equal(changed.sizes['independent:3:width:a'], undefined);
+    assert.deepEqual(changed.sizes['independent:3:width:b'], { b: 80 });
+    const placed = placeSizedPanels(changed.panels, { width: 1000, columns: 3, independent: true, formats: changed.formats ?? {}, dimensions: changed.dimensions ?? {}, defaults: { a: { width: 300, height: 400 } }, legacy: changed.sizes });
+    assert.equal(placed[0].columns, format.columns);
+    assert.equal(placed[0].height, 400 * format.rows + 16 * (format.rows - 1));
+    assert.equal(placed[1].width, 250); assert.equal(placed[1].height, 480);
+  }
+  assert.equal(applyPanelFormat(layout, 'unknown', { columns: 3, rows: 1 }), layout);
+});

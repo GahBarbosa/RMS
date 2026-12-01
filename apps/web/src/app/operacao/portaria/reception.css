@@ -74,3 +74,27 @@
 .reception-table-option input:focus-visible + .reception-table-option-face { outline: 1px solid var(--ui-ring); outline-offset: 3px; }
 .reception-table-option input:disabled + .reception-table-option-face { opacity: .45; cursor: not-allowed; }
 .reception-calendar-entry .reception-entry-period { flex-shrink: 0; max-width: 45%; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.6; }
+
+/* Opening keeps number, customer details and lookup in a compact single view. */
+.reception-open-tab, .reception-open-tab>fieldset {gap:12px;}
+.reception-open-tab label {gap:4px;}
+.reception-open-tab .reception-open-customer {gap:6px;}
+.reception-open-customer legend {font-size:12px;color:var(--ui-text);margin-bottom:6px;}
+.reception-open-data {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;}
+.reception-open-existing {display:grid;gap:4px;min-width:0;}
+.reception-open-existing>span {font-size:12px;color:var(--ui-muted);}
+.reception-open-existing>div {display:flex;align-items:center;min-width:0;}
+.reception-open-existing>div>button:first-child {display:flex;justify-content:flex-start;flex:1;min-width:0;padding:8px 0;font-size:12px;gap:8px;}
+.reception-open-existing button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.reception-open-existing button svg {flex-shrink:0;}
+.reception-open-tab input[readonly] {color:var(--ui-muted);}
+.reception-open-tab>p[role=alert] {margin:0;font-size:12px;}
+.reception-client-modal.rms-dashboard {width:min(500px,calc(100vw - 24px));display:block;max-height:calc(100dvh - 32px);}
+.reception-client-modal-heading {display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.reception-client-modal-heading h2 {font-size:18px;font-weight:500;}
+.reception-client-modal>p {font-size:12px;line-height:1.6;color:var(--ui-muted);margin:8px 0 16px;}
+.reception-client-modal .customer-picker {gap:10px;}
+.reception-client-modal .customer-picker-results {max-height:min(40dvh,320px);overflow:auto;overscroll-behavior:contain;}
+
+.reception-table-grid > details[data-status=CLEANING] {border-style:dashed;border-color:var(--ui-muted);}
+.reception-table-grid>details[data-awaiting-release=true] {border-color:#c77724;}

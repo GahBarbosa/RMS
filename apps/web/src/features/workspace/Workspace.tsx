@@ -1,17 +1,18 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowDown, ArrowUp, GripVertical, LayoutDashboard, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sidebar, SidebarProvider, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuAction, SidebarTrigger } from "@/components/ui/sidebar";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { PanelResizeHandle } from "./PanelResizeHandle";
+import { placeSizedPanels } from "./workspace-geometry";
 import { defaultLayoutPreferences, parseLayoutPreferences, type LayoutPreferences } from "./layout-preferences";
 import { type PanelSize } from "./panel-sizes";
-import { addPanel, parseLayout, readWorkspaceStorage, type WorkspaceLayout } from "./layout-storage";
+import { applyPanelFormat, addPanel, parseLayout, readWorkspaceStorage, type WorkspaceLayout } from "./layout-storage";
 import { PanelFormatControl } from "./PanelFormatControl";
-import { normalizeFormat, placePanels, type PanelFormat } from "./panel-formats";
+import { normalizeFormat, type PanelFormat } from "./panel-formats";
 import "./workspace.css";
 
 export type WorkspaceAction = { id: string; title: string; group: string; icon: ReactNode; defaultSize?: PanelSize; content: () => ReactNode };
@@ -37,7 +38,6 @@ export function Workspace({ storageKey, legacyStorageKeys = [], actions, panelAl
     catch { return preferencesMemory; }
   }, [storageKey, legacyKeySnapshot, preferencesMemory, preferencesStorageError]), () => JSON.stringify(defaultLayoutPreferences));
   const preferences = parseLayoutPreferences(preferencesSnapshot);
-  const geometryPrefix = preferences.independent ? "independent:" + preferences.columns + ":" : "uniform:" + preferences.columns + ":";
   const [sidebarMemory, setSidebarMemory] = useState(true);
   const [memory, setMemory] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -55,7 +55,23 @@ export function Workspace({ storageKey, legacyStorageKeys = [], actions, panelAl
   const modal = actions.find(({ id }) => id === modalAction);
   const [preview, setPreview] = useState<{ id: string; format: PanelFormat } | null>(null);
   const formats = { ...layout.formats, ...(preview ? { [preview.id]: preview.format } : {}) };
-  const placements = placePanels(layout.panels, preferences.independent ? formats : {}, preferences.columns);
+  const canvas = useRef<HTMLElement | null>(null);
+  const [canvasWidth, setCanvasWidth] = useState(0);
+  const [resizePreview, setResizePreview] = useState<{ id: string; size: PanelSize } | null>(null);
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const measure = () => setCanvasWidth(Math.round(element.getBoundingClientRect().width));
+    const frame = requestAnimationFrame(measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, []);
+  const availableWidth = canvasWidth || 960;
+  const effectiveColumns = canvasWidth > 0 && canvasWidth < 600 ? 1 : preferences.columns;
+  const dimensions = { ...layout.dimensions, ...(resizePreview ? { [resizePreview.id]: resizePreview.size } : {}) };
+  if (preview) delete dimensions[preview.id];
+  const placements = placeSizedPanels(layout.panels, { width: availableWidth, columns: effectiveColumns, independent: preferences.independent || preview !== null, uniformSize: !preferences.independent && resizePreview ? resizePreview.size : layout.uniformSize, formats, dimensions, defaults: Object.fromEntries(actions.filter((action) => action.defaultSize).map((action) => [action.id, action.defaultSize!])), legacy: layout.sizes });
 
   function savePreferences(next: LayoutPreferences) {
     const value = JSON.stringify(next);
@@ -88,27 +104,28 @@ export function Workspace({ storageKey, legacyStorageKeys = [], actions, panelAl
     const id = event.dataTransfer.getData(dragType);
     if (allowed.includes(id)) pin(id, before);
   }
-  function groupSizes(key: string, sizes: Record<string, number>) {
-    // Read the latest value so resize events cannot restore a panel just removed elsewhere.
+  function resizePanel(id: string, size: PanelSize) {
     let latest = snapshot;
     try { latest = localStorage.getItem(storageKey) ?? snapshot; } catch {}
     const current = parseLayout(latest, allowed, panelAliases);
-    if (current.panels.join("|") !== layout.panels.join("|")) return;
-    const scopedKey = geometryPrefix + key;
-    if (JSON.stringify(current.sizes[scopedKey]) !== JSON.stringify(sizes)) save({ ...current, sizes: { ...current.sizes, [scopedKey]: sizes } });
+    if (current.panels.includes(id)) save(preferences.independent ? { ...current, dimensions: { ...current.dimensions, [id]: size } } : { ...current, uniformSize: size });
+  }
+  function changeFormat(id: string, format: PanelFormat) {
+    if (!preferences.independent) savePreferences({ ...preferences, independent: true });
+    save(applyPanelFormat(layout, id, format));
   }
   function panel(id: string) {
     const action = actions.find((entry) => entry.id === id)!;
     const index = layout.panels.indexOf(id);
-    return <article className="workspace-panel" aria-label={action.title} onDragOver={(event) => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={(event) => {
+    return <article id={`workspace-panel-${id}`} className="workspace-panel" aria-label={action.title} onDragOver={(event) => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={(event) => {
       const rect = event.currentTarget.getBoundingClientRect();
-      const after = event.clientX > rect.left + rect.width / 2;
+      const after = event.clientY > rect.top + Math.min(rect.height / 2, 26);
       drop(event, after ? layout.panels[index + 1] : id);
     }}>
       <header className="workspace-panel-header" draggable onDragStart={(event) => startDrag(event, id)} onDragEnd={() => setDragging(false)} title="Arraste para antes ou depois de outra janela">
         <span><GripVertical />{action.title}</span>
         <div onDragStart={(event) => { event.preventDefault(); event.stopPropagation(); }}>
-          {preferences.independent && <PanelFormatControl title={action.title} columns={preferences.columns} format={normalizeFormat(formats[id], preferences.columns)} onPreview={(format) => setPreview(format ? { id, format } : null)} onCommit={(format) => save({ ...layout, formats: { ...layout.formats, [id]: format } })} />}
+          <PanelFormatControl title={action.title} columns={preferences.columns} format={normalizeFormat(formats[id])} onPreview={(format) => setPreview(format ? { id, format } : null)} onCommit={(format) => changeFormat(id, format)} />
           <Button variant="ghost" size="icon" aria-label={`Mover ${action.title} antes`} disabled={index === 0} onClick={() => move(id, -1)}><ArrowUp /></Button>
           <Button variant="ghost" size="icon" aria-label={`Mover ${action.title} depois`} disabled={index === layout.panels.length - 1} onClick={() => move(id, 1)}><ArrowDown /></Button>
           <Button variant="ghost" size="icon" aria-label={`Remover ${action.title} da área de trabalho`} onClick={() => save({ ...layout, panels: layout.panels.filter((entry) => entry !== id) })}><X /></Button>
@@ -147,23 +164,15 @@ export function Workspace({ storageKey, legacyStorageKeys = [], actions, panelAl
       <SidebarTrigger className="workspace-mobile-trigger" aria-label="Abrir ferramentas" />
       {heading}
       {(storageError || preferencesStorageError) && <p role="status">O navegador bloqueou o salvamento. O layout ficará disponível apenas nesta sessão.</p>}
-      <section className={`workspace-dropzone ${dragging ? "workspace-dragging" : ""}`} aria-label="Área de trabalho" onDragOver={(event) => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={(event) => drop(event)}>
+      <section ref={canvas} className={`workspace-dropzone ${dragging ? "workspace-dragging" : ""}`} aria-label="Área de trabalho" onDragOver={(event) => { if (event.dataTransfer.types.includes(dragType)) event.preventDefault(); }} onDrop={(event) => drop(event)}>
         {!layout.panels.length ? <Empty className="workspace-empty"><EmptyHeader><EmptyMedia><LayoutDashboard /></EmptyMedia><EmptyTitle>Sua área de trabalho</EmptyTitle><EmptyDescription>Arraste ações do menu para cá ou use o botão + para fixá-las. Um clique na ação abre apenas o modal.</EmptyDescription></EmptyHeader></Empty> :
-          <div className="workspace-grid" style={{ gridTemplateColumns: `repeat(${preferences.columns}, minmax(0, 1fr))` }}>
-            {placements.map(({ id, row, column, columns, rows }) => <div key={id} className={`workspace-grid-cell ${preview?.id === id ? "workspace-format-editing" : ""}`} style={{ gridColumn: `${column} / span ${columns}`, gridRow: `${row} / span ${rows}` }}>
-              <ResizablePanelGroup key={geometryPrefix + id + columns + rows} orientation="horizontal" defaultLayout={layout.sizes[geometryPrefix + "width:" + id]} onLayoutChanged={(sizes) => groupSizes("width:" + id, sizes)}>
-                <ResizablePanel id={id} defaultSize="100%" minSize="40%">
-                  <ResizablePanelGroup orientation="vertical" defaultLayout={layout.sizes[geometryPrefix + "height:" + id]} onLayoutChanged={(sizes) => groupSizes("height:" + id, sizes)}>
-                    <ResizablePanel id={id + "-content"} defaultSize="100%" minSize={140}>{panel(id)}</ResizablePanel>
-                    <ResizableHandle disabled={!preferences.independent} withHandle aria-label={`Redimensionar altura de ${id}`} />
-                    <ResizablePanel id={id + "-space"} defaultSize="0%" minSize={0} />
-                  </ResizablePanelGroup>
-                </ResizablePanel>
-                <ResizableHandle disabled={!preferences.independent} withHandle aria-label={`Redimensionar largura de ${id}`} />
-                <ResizablePanel id={id + "-width-space"} defaultSize="0%" minSize={0} />
-              </ResizablePanelGroup>
+          <div className="workspace-grid" style={{ gridTemplateColumns: `repeat(${effectiveColumns}, minmax(0, 1fr))` }}>
+            {placements.map(({ id, row, column, columns, rows, width, height }) => <div key={id} className={`workspace-grid-cell ${preview?.id === id ? "workspace-format-editing" : ""}`} style={{ gridColumn: `${column} / span ${columns}`, gridRow: `${row} / span ${rows}`, width: `min(100%, ${width}px)`, height }}>
+              {panel(id)}
+              {(["width", "height"] as const).map((axis) => <PanelResizeHandle key={axis} id={id} title={actions.find((action) => action.id === id)!.title} axis={axis} size={{ width, height }} availableWidth={availableWidth} onPreview={(size) => setResizePreview(size ? { id, size } : null)} onCommit={(size) => resizePanel(id, size)} />)}
             </div>)}
           </div>}
+
 
       </section>
     </div>
@@ -175,8 +184,8 @@ export function Workspace({ storageKey, legacyStorageKeys = [], actions, panelAl
           {[1, 2, 3, 4].map((count) => <label key={count}><input type="radio" name="workspace-columns" checked={preferences.columns === count} onChange={() => savePreferences({ ...preferences, columns: count })} /><span>{count}</span></label>)}
         </div></fieldset>
         <fieldset className="workspace-layout-options"><legend>Tamanho das janelas</legend>
-          <label className="workspace-size-option"><input type="radio" name="workspace-sizing" checked={preferences.independent} onChange={() => savePreferences({ ...preferences, independent: true })} /><span>Independentes<small>Cada janela começa em 1:1. Escolha o formato ou segure o ícone e arraste para ocupar mais células.</small></span></label>
-          <label className="workspace-size-option"><input type="radio" name="workspace-sizing" checked={!preferences.independent} onChange={() => savePreferences({ ...preferences, independent: false })} /><span>Uniformes por linha<small>Todas as janelas ocupam uma célula. Seus formatos individuais ficam guardados para quando voltar ao modo independente.</small></span></label>
+          <label className="workspace-size-option"><input type="radio" name="workspace-sizing" checked={preferences.independent} onChange={() => savePreferences({ ...preferences, independent: true })} /><span>Independentes<small>Arraste as bordas para ajustar largura e altura. Escolha formatos no botão de cada janela; as outras janelas se reorganizam.</small></span></label>
+          <label className="workspace-size-option"><input type="radio" name="workspace-sizing" checked={!preferences.independent} onChange={() => savePreferences({ ...preferences, independent: false })} /><span>Uniformes por linha<small>As bordas ajustam todas as janelas ao mesmo tamanho. Escolher um formato individual ativa o modo independente; os tamanhos individuais ficam guardados.</small></span></label>
         </fieldset>
         <Dialog.Close render={<Button variant="ghost" className="workspace-settings-done" />}>Concluir</Dialog.Close>
       </Dialog.Popup></Dialog.Portal>

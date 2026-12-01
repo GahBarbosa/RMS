@@ -1,8 +1,9 @@
 :root {
-  --palette-0: #000000;
-  --palette-1: #1F150C;
-  --palette-2: #412D15;
-  --palette-3: #E1DCC9;
+  color-scheme: light;
+  --palette-0: #F5F2E9;
+  --palette-1: #FFFCF4;
+  --palette-2: #C8BA9C;
+  --palette-3: #30271C;
 }
 :root:root, [data-theme][data-theme] {
   --ui-bg: var(--palette-0);

@@ -42,12 +42,12 @@ export function CustomerAccounts() {
       {!detail.closings.length && <p>Nenhuma comanda encerrada para este cadastro.</p>}
       {detail.closings.map((closing) => <article key={closing.id}>
         <h3>Comanda {closing.number}{closing.tableName && ` · Mesa ${closing.tableName}`}</h3>
-        <p>Encerrada em {date(closing.paidAt)} · {closing.employee.name}{closing.debt ? " · Fiado" : " · Quitada"}</p>
+        <p>Encerrada em {date(closing.paidAt)} · {closing.employee.name}{closing.debt ? " · Saldo devedor" : " · Quitada"}</p>
         <ul>{closing.itemsSnapshot.map((item) => <li key={item.id}>{item.quantity}× {item.productName} · {money(item.amountInCents)}{item.orderedAt && <span> · Consumido em {date(item.orderedAt)}</span>}{item.waiterName && <span> · {item.waiterName}</span>}</li>)}</ul>
         <p>Total consumido: {money(closing.amountInCents)}</p>
         {closing.payments.map((payment, index) => <p key={index}>Recebido na comanda: {money(payment.amountInCents)} · {methods[payment.method]} · {date(payment.createdAt)}</p>)}
         {closing.debt && <>
-          <p>Saldo levado ao fiado: {money(closing.debt.amountInCents)} · Ainda pendente: {money(closing.debt.amountInCents - closing.debt.paidInCents)}</p>
+          <p>Saldo transferido para a conta do cliente: {money(closing.debt.amountInCents)} · Ainda pendente: {money(closing.debt.amountInCents - closing.debt.paidInCents)}</p>
           {closing.debt.receipts.map((payment, index) => <p key={index}>Recebido posteriormente: {money(payment.amountInCents)} · {methods[payment.method]} · {date(payment.createdAt)} · {payment.employee?.name}</p>)}
           {closing.debt.paidInCents < closing.debt.amountInCents && <form className="customer-account-payment" onSubmit={async (event) => {
             event.preventDefault(); if (pending.current || !closing.debt) return;
@@ -67,7 +67,7 @@ export function CustomerAccounts() {
         </>}
       </article>)}
     </div> : <>
-      <p className="customer-hint">Saldos negativos são valores pendentes de comandas encerradas no fiado. Abra o cliente para conferir consumo e pagamentos.</p>
+      <p className="customer-hint">Saldos negativos são valores pendentes de comandas encerradas com saldo devedor. Abra o cliente para conferir consumo e pagamentos.</p>
       <form onSubmit={async (event) => { event.preventDefault(); if (pending.current) return; pending.current = true; setBusy(true); setError(""); try { setRows(await apiRequest<Account[]>("customers/accounts?search=" + encodeURIComponent(search))); } catch (cause) { setError(errorMessage(cause)); } finally { pending.current = false; setBusy(false); } }}><div className="closed-tabs-search-input"><Input aria-label="Pesquisar clientes" placeholder="Nome ou telefone" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={100} /><Button variant="ghost" type="submit" size="icon" aria-label="Pesquisar clientes" disabled={busy}><Search /></Button></div></form>
       <div className="customer-account-list">{rows.map((customer) => <button key={customer.id} disabled={busy} onClick={() => void open(customer.id)}><span>{customer.name}<small>{customer.phone}</small></span><strong>{money(customer.balanceInCents)}</strong></button>)}</div>
       {!rows.length && <p className="customer-hint">Nenhum cliente encontrado.</p>}

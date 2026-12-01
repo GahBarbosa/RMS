@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   getDraftSnapshot,
   saveDraft,
@@ -84,6 +85,13 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
   const [validatingTab, setValidatingTab] = useState(false);
   const [loadingTables, setLoadingTables] = useState(false);
   const tabField = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (step !== "table") return;
+    let active = true;
+    const timer = window.setInterval(() => { void getTables().then((data) => { if (active) setTables(data); }).catch(() => {}); }, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [step]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -730,7 +738,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                     className="product-card"
                     onClick={() => openProduct(product)}
                   >
-                    <img src={product.image} alt="" />
+                    <Image src={product.image || "/product-placeholder.svg"} alt="" width={360} height={135} unoptimized />
                     <div>
                       <strong>{product.name}</strong>
                       <span>{money(product.priceInCents)}</span>
@@ -790,10 +798,13 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
           </button>
 
           <div className="customize-layout">
-            <img
+            <Image
               className="customize-image"
-              src={selectedProduct.image}
+              src={selectedProduct.image || "/product-placeholder.svg"}
               alt={selectedProduct.name}
+              width={480}
+              height={360}
+              unoptimized
             />
 
             <div className="customize-content">
@@ -1111,13 +1122,14 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
                     ? "table-card"
                     : "table-card occupied"
                 }
+                disabled={table.status === "CLEANING"}
                 onClick={() => selectTable(table)}
                 aria-pressed={selectedTable?.id === table.id}
               >
                 <strong>Mesa {table.name}</strong>
                 <span>{table.sector}</span>
                 <small>
-                  {table.status === "FREE" ? "Livre" : "Em atendimento"}
+                  {table.status === "FREE" ? "Livre" : table.status === "CLEANING" ? "Aguardando limpeza" : "Em atendimento"}
                   {table.tabNumbers.length > 0 && ` · Comandas ${table.tabNumbers.join(", ")}`}
                 </small>
               </button>

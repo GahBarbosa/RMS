@@ -12,3 +12,26 @@
 }
 
 .availability-tool-description { color: var(--ui-muted); font-size: 12px; line-height: 1.6; }
+.availability-group { margin-top:24px; }
+.availability-group + .availability-group { margin-top:32px; padding-top:18px; border-top:1px solid var(--dash-line); }
+.availability-group-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-left:2px solid var(--ui-text); background:color-mix(in srgb,var(--ui-text) 5%,transparent); }
+.availability-list .availability-group-header h2 { font-size:11px; text-transform:uppercase; font-weight:500; letter-spacing:.1em; }
+.availability-group-header > span { font-size:11px; color:var(--dash-muted); font-variant-numeric:tabular-nums; }
+.availability-group[data-active="false"] .availability-group-header { border-left-style:dashed; border-left-color:var(--dash-muted); background:transparent; color:var(--dash-muted); }
+.availability-list article h3 { font-size:14px; font-weight:500; }
+.availability-group[data-active="false"] article h3 { color:var(--dash-muted); }
+.availability-list .availability-group-empty { margin:0; padding:16px 12px; font-size:12px; color:var(--dash-muted); }
+.availability-status { display:inline-flex; align-items:center; gap:6px; }
+.availability-status::before { content:""; width:5px; height:5px; background:currentColor; }
+.availability-group[data-active="true"] .availability-status { color:var(--ui-text); }
+.availability-group[data-active="false"] .availability-status::before { background:transparent; border:1px solid currentColor; }
+.availability-status[data-blocked="true"] { color:var(--dash-muted); }
+summary.availability-group-header { cursor:pointer; list-style:none; min-height:44px; user-select:none; }
+summary.availability-group-header::-webkit-details-marker { display:none; }
+summary.availability-group-header h2 { flex:1; }
+summary.availability-group-header > svg { flex-shrink:0; color:var(--dash-muted); transition:transform .15s; }
+.availability-group[open] > summary.availability-group-header > svg { transform:rotate(180deg); }
+summary.availability-group-header:focus-visible { outline:1px solid var(--ui-ring); outline-offset:3px; }
+@media(prefers-reduced-motion:reduce) { summary.availability-group-header > svg { transition:none; } }
+.availability-list [data-slot="button"].availability-toggle { width:44px; height:44px; min-width:44px; padding:0; border:0; background:transparent; color:var(--dash-muted); flex-shrink:0; }
+.availability-list .availability-toggle:hover { color:var(--ui-text); }

@@ -24,8 +24,10 @@ export default function WaiterTablesPage() {
       if (active) setRefreshing(false);
     });
 
+    const timer = window.setInterval(() => { void getTables().then((data) => { if (active) setTables(data); }).catch(() => {}); }, 10000);
     return () => {
       active = false;
+      window.clearInterval(timer);
       cancelAnimationFrame(frame);
     };
   }, [attempt]);
@@ -51,21 +53,18 @@ export default function WaiterTablesPage() {
         {error && <p role="alert" className="ops-error">{error}</p>}
         {!tables && !error && <p role="status">Carregando mesas…</p>}
         {tables?.length === 0 && <p>Nenhuma mesa cadastrada.</p>}
+        <p className="waiter-table-legend"><i aria-hidden="true" />Sem comandas · aguardando limpeza ou liberação</p>
         <div className="waiter-list waiter-tables">
           {Object.entries(tablesBySector).map(([sector, sectorTables]) => (
             <details open key={sector} className="waiter-table-sector">
               <summary>{sector}</summary>
               <div className="waiter-table-grid">
-                {sectorTables?.map((table) => table.status === "OCCUPIED" ? (
-                  <Link key={table.id} className="waiter-table-toggle" data-status="OCCUPIED"
-                    aria-label={`Mesa ${table.name}, ocupada`}
+                {sectorTables?.map((table) => (
+                  <Link key={table.id} className="waiter-table-toggle" data-status={table.status} data-awaiting-release={table.status !== "FREE" && table.tabNumbers.length === 0}
+                    aria-label={`Mesa ${table.name}, ${table.status !== "FREE" && table.tabNumbers.length === 0 ? "sem comandas, aguardando liberação" : table.status === "FREE" ? "disponível" : "ocupada"}`}
                     href={`/operacao/garcom/mesas/${encodeURIComponent(table.id)}`}>
                     {table.name}
                   </Link>
-                ) : (
-                  <span key={table.id} className="waiter-table-toggle" data-status="FREE">
-                    <span className="sr-only">Mesa livre </span>{table.name}
-                  </span>
                 ))}
               </div>
             </details>

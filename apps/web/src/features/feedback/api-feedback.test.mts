@@ -3,7 +3,7 @@ import test from "node:test";
 import { toast } from "sonner";
 import { notifyApiError, notifyApiSuccess } from "./api-feedback.ts";
 
-test("notifica sucesso somente quando chamado e mantém erros dispensáveis sem timeout", (context) => {
+test("notifica sucesso e mantém apenas falhas importantes sem timeout", (context) => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
   const success = context.mock.method(toast, "success", () => "success");
@@ -25,6 +25,10 @@ test("notifica sucesso somente quando chamado e mantém erros dispensáveis sem 
     assert.equal(first?.duration, Infinity);
     assert.equal(first?.closeButton, true);
     assert.equal(first?.id, repeated?.id);
+    notifyApiError("open-tabs/123", new Error("Comanda não encontrada"), { method: "GET", status: 404 });
+    assert.equal(failure.mock.calls[2].arguments[1]?.duration, 3000);
+    assert.equal(failure.mock.calls[2].arguments[1]?.closeButton, true);
+
   } finally {
     if (descriptor) Object.defineProperty(globalThis, "window", descriptor);
     else Reflect.deleteProperty(globalThis, "window");

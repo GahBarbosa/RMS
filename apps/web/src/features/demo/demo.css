@@ -1,0 +1,11 @@
+.demo-ribbon { display:flex;align-items:center;justify-content:center;gap:.65rem;flex-wrap:wrap;padding:.35rem .8rem;background:var(--ui-hover);color:var(--ui-text);border-top:1px solid var(--ui-border);font-size:.75rem;line-height:1.4; }
+.demo-ribbon strong {font-weight:600;text-transform:uppercase;letter-spacing:.08em;}
+.demo-login-notice {border-left:2px solid var(--ui-ring);padding:.75rem 1rem;background:var(--ui-surface);margin:1.25rem 0;}
+.demo-login-notice strong {display:block;font-size:.85rem;letter-spacing:.04em;}.demo-login-notice p {font-size:.85rem;margin:.5rem 0 0;}
+.demo-profiles {display:grid;gap:.5rem;margin-top:1rem;}.demo-profiles button {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;text-align:left;background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-border);cursor:pointer;min-height:48px;font:inherit;}
+.demo-profiles button:hover {background:var(--ui-hover);}.demo-profiles button:disabled {opacity:.5;cursor:wait;}.demo-profiles button:focus-visible {outline:2px solid var(--ui-ring);outline-offset:2px;}
+.demo-profiles small {font-size:.75rem;color:var(--ui-muted);}.demo-profiles button span {display:grid;gap:.2rem;}
+
+body:has(.demo-ribbon) { --rms-demo-height: 32px; }
+.demo-ribbon { height:32px; box-sizing:border-box;flex-wrap:nowrap; }
+.demo-ribbon strong {white-space:nowrap;}.demo-ribbon>span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}

@@ -62,3 +62,7 @@
 .ri-shell[data-theme="dark"] :is(.ri-primary, .ri-theme button[aria-pressed="true"]) { background: var(--ui-primary); color: var(--ui-text); }
 .ri-shell[data-theme="dark"] [role=alert] { color: var(--ui-text); }
 .ri-access-link { display: inline-grid; place-items: center; margin-top: 1.5rem; }
+.waiter-table-state {display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 20px;font-size:13px;flex-wrap:wrap;}
+.waiter-table-state small {display:block;font-size:11px;color:var(--ui-muted);margin-top:4px;}
+.waiter-table-state button {font-size:12px;padding:8px 0;cursor:pointer;}.waiter-table-state button:disabled {opacity:.45;cursor:not-allowed;}
+.waiter-table-toggle[data-status=CLEANING] {border-color:var(--ui-muted);border-style:dashed;}

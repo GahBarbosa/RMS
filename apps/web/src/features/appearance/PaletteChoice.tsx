@@ -11,7 +11,7 @@ export function PaletteChoice() {
   return <details className="palette-settings">
     <summary>Paleta de cores</summary>
     <div className="palette-settings-content">
-      {(["Escuras", "Claras"] as const).map((group) => <fieldset key={group}><legend>{group}</legend>
+      {(["Claras", "Escuras"] as const).map((group) => <fieldset key={group}><legend>{group}</legend>
         {palettes.filter((palette) => palette.group === group).map((palette) => <button type="button" className="palette-preset" key={palette.id} aria-pressed={palette.colors.every((color, index) => color.toLowerCase() === colors[index].toLowerCase())} onClick={() => savePalette(palette.colors)}>
           <span>{palette.name}</span><span className="palette-swatches" aria-hidden="true">{palette.colors.map((color, index) => <i key={index} style={{ backgroundColor: color }} />)}</span>
         </button>)}

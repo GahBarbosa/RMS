@@ -95,7 +95,7 @@ export function ClosedTabsPanel() {
       <dl><div><dt>Fechamento</dt><dd>{date(detail.paidAt)}</dd></div>
         {detail.openedAt && <div><dt>Abertura</dt><dd>{date(detail.openedAt)}</dd></div>}
         {detail.tableName && <div><dt>Mesa</dt><dd>{detail.tableName}</dd></div>}
-        <div><dt>Pagamento</dt><dd>{detail.payments?.length ? detail.payments.map((payment) => methods[payment.method] + " · " + money(payment.amountInCents)).join(" / ") : (detail.debt ? "Encerrada no fiado, sem pagamento no fechamento" : methods[detail.method])}</dd></div>
+        <div><dt>Pagamento</dt><dd>{detail.payments?.length ? detail.payments.map((payment) => methods[payment.method] + " · " + money(payment.amountInCents)).join(" / ") : (detail.debt ? "Encerrada com saldo devedor, sem pagamento no fechamento" : methods[detail.method])}</dd></div>
         <div><dt>Operador</dt><dd>{detail.employee.name}</dd></div>
       </dl>
       {detail.itemsSnapshot.length ? <ul>{detail.itemsSnapshot.map((item) => <li key={item.id}><span>{item.quantity}× {item.productName}</span><span>{money(item.amountInCents)}</span></li>)}</ul> : <p>Sem itens registrados neste fechamento.</p>}
@@ -118,7 +118,7 @@ export function ClosedTabsPanel() {
       {results && <section className="closed-tabs-results" aria-label="Fechamentos encontrados">
         <p role="status">{results.entries.length ? (query?.by === "recent" ? "Últimos 10 fechamentos" : "Resultados: " + query?.value) : "Nenhuma comanda fechada encontrada."}</p>
         {results.entries.map((entry) => <div className="closed-tabs-entry" key={entry.id}><button key={entry.id} disabled={busy} onClick={() => void open(entry.id)}>
-          <span><strong>Comanda {entry.number}</strong><small>{entry.customerName ?? "Nome não registrado"} · {entry.customerPhone ?? "Telefone não registrado"}</small><small>{date(entry.paidAt)} · {entry.debt ? "Fiado" : methods[entry.method]}</small></span><span>{money(entry.amountInCents)}<ArrowRight /></span>
+          <span><strong>Comanda {entry.number}</strong><small>{entry.customerName ?? "Nome não registrado"} · {entry.customerPhone ?? "Telefone não registrado"}</small><small>{date(entry.paidAt)} · {entry.debt ? "Saldo devedor" : methods[entry.method]}</small></span><span>{money(entry.amountInCents)}<ArrowRight /></span>
         </button></div>)}
         <div className="closed-tabs-pagination"><Button variant="ghost" disabled={busy || page === 0} onClick={() => void search(page - 1, query)}>Anterior</Button><span>Página {page + 1}</span><Button variant="ghost" disabled={busy || !results.hasMore} onClick={() => void search(page + 1, query)}>Próxima</Button></div>
       </section>}

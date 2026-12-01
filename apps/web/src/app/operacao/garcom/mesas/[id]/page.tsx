@@ -1,5 +1,8 @@
 "use client";
 
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { apiRequest } from "@/features/identity/identity-api";
@@ -45,6 +48,7 @@ function TableDetails({ id }: { id: string }) {
   const [attendance, setAttendance] = useState<Attendance | null>();
   const [closing, setClosing] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [transferError, setTransferError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -56,8 +60,9 @@ function TableDetails({ id }: { id: string }) {
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : "Falha ao carregar as mesas.");
     });
-    return () => { active = false; };
-  }, [attempt]);
+    const timer = window.setInterval(() => { void Promise.all([getTables(), apiRequest<Attendance | null>(`tables/${encodeURIComponent(id)}/attendance`)]).then(([data, currentAttendance]) => { if (active) { setTables(data); setAttendance(currentAttendance); } }).catch(() => {}); }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [attempt, id]);
 
   useEffect(() => {
     let active = true;
@@ -100,11 +105,17 @@ function TableDetails({ id }: { id: string }) {
   }
 
   const table = tables?.find((entry) => entry.id === id);
+  const destinations = tables?.filter((target) => target.id !== id && target.status === "FREE") ?? [];
 
   return (
     <main className="ops-page waiter-tables-page waiter-receipt-page">
       <div className="waiter-content">
-        <header className="ops-header"><h1>{table ? `Mesa ${table.name}` : "Comandas da mesa"}</h1></header>
+        <header className="ops-header waiter-table-heading"><div><h1>{table ? `Mesa ${table.name}` : "Comandas da mesa"}</h1>{table && <span>{table.status === "FREE" ? "Disponível" : table.status === "CLEANING" ? "Aguardando limpeza" : "Ocupada"}</span>}</div></header>
+        {table && attendance !== undefined && !attendance?.tabs.length && <div className="waiter-table-state">{table.status === "CLEANING" && table.availableAt && <small>Liberação automática às {new Date(table.availableAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small>}<button type="button" disabled={busy || table.status !== "FREE" && !!attendance?.tabs.length} title={attendance?.tabs.length ? "Finalize ou transfira as comandas antes de liberar" : undefined} onClick={async () => {
+          setBusy(true); setError("");
+          try { await apiRequest(`tables/${encodeURIComponent(id)}/status`, "PATCH", { status: table.status === "FREE" ? "OCCUPIED" : "FREE" }); setTables(await getTables()); }
+          catch (cause) { setError(errorMessage(cause)); } finally { setBusy(false); }
+        }}>{table.status === "FREE" ? "Marcar como ocupada" : "Limpeza concluída · liberar mesa"}</button></div>}
         {error && <p role="alert" className="ops-error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {statement && <div className="ri-shell waiter-checkout" data-theme="dark">
@@ -159,7 +170,7 @@ function TableDetails({ id }: { id: string }) {
               <button type="button" className="waiter-transfer-icon"
                 aria-label="Transferir atendimento" title="Transferir atendimento"
                 aria-expanded={transferOpen} disabled={busy}
-                onClick={() => setTransferOpen(!transferOpen)}>⇄</button>
+                onClick={() => { setTransferError(""); setTransferOpen(true); }}>⇄</button>
             </div>
             {attendance.tabs.map((tab) => {
               const items = attendance.orders.flatMap((order) => order.items.flatMap((item) => {
@@ -194,37 +205,53 @@ function TableDetails({ id }: { id: string }) {
               );
             })}
             <div className="receipt-end"><span>*** Fim do resumo ***</span><small>Valores dos itens correspondem à participação de cada comanda.</small></div>
-            {transferOpen && <form className="ops-form" onSubmit={async (event) => {
+
+          </>}
+        </section>
+        )}
+      </div>
+      <Dialog.Root open={transferOpen && !!attendance} onOpenChange={(open) => { if (!busy) setTransferOpen(open); }}><Dialog.Portal><Dialog.Backdrop className="waiter-transfer-backdrop" /><Dialog.Popup className="waiter-transfer-dialog">
+        <header><Dialog.Title>Transferir atendimento</Dialog.Title><Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Fechar transferência" disabled={busy} />}><X size={17} /></Dialog.Close></header>
+        <Dialog.Description>Mesa {table?.name ?? id} · Escolha o destino das comandas e dos pedidos em andamento.</Dialog.Description>
+            <form className="ops-form waiter-transfer-form" onSubmit={async (event) => {
               event.preventDefault();
+              if (!attendance || busy) return;
               const targetId = String(new FormData(event.currentTarget).get("targetId"));
               setBusy(true);
-              setError("");
+              setTransferError("");
               try {
                 await apiRequest(`tables/${encodeURIComponent(id)}/attendance`, "PATCH", { sessionId: attendance.id, targetId });
                 const destination = tables?.find(({ id }) => id === targetId);
                 setNotice(`Atendimento transferido para a mesa ${destination?.name ?? targetId}.`);
                 setAttempt((current) => current + 1);
+                setTransferOpen(false);
                 router.replace(`/operacao/garcom/mesas/${encodeURIComponent(targetId)}`);
               } catch (cause) {
-                setError(cause instanceof Error ? cause.message : "Falha ao transferir o atendimento.");
+                setTransferError(cause instanceof Error ? cause.message : "Falha ao transferir o atendimento.");
               } finally {
                 setBusy(false);
               }
             }}>
-              <label>Mesa de destino
-                <select name="targetId" required defaultValue="">
-                  <option value="" disabled>Selecione uma mesa livre</option>
-                  {tables?.filter(({ id, status }) => id !== id && status === "FREE").map((target) => (
-                    <option key={target.id} value={target.id}>Mesa {target.name} · {target.sector}</option>
-                  ))}
-                </select>
-              </label>
-              <button disabled={busy}>Transferir atendimento</button>
-            </form>}
-          </>}
-        </section>
-        )}
-      </div>
+              <div className="waiter-transfer-areas">
+                {[...new Set(destinations.map((target) => target.sector))].map((sector) => (
+                  <fieldset key={sector} disabled={busy}>
+                    <legend>{sector}</legend>
+                    <div className="waiter-transfer-tables">
+                      {destinations.filter((target) => target.sector === sector).map((target) => (
+                        <label key={target.id} className="waiter-transfer-table">
+                          <input type="radio" name="targetId" value={target.id} required aria-label={`Mesa ${target.name} · ${sector}`} />
+                          <span>{target.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+              {destinations.length === 0 && <p>Nenhuma mesa disponível para transferência.</p>}
+              {transferError && <p role="alert">{transferError}</p>}
+              <button disabled={busy || destinations.length === 0}>Transferir atendimento</button>
+            </form>
+      </Dialog.Popup></Dialog.Portal></Dialog.Root>
     </main>
   );
 }

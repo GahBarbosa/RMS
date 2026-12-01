@@ -3,8 +3,9 @@ import test from "node:test";
 import { defaultColors, isDark, isHex, palettes, parseColors } from "./palette.ts";
 
 test("usa os quatro tons padrão e rejeita cores inválidas", () => {
-  assert.deepEqual(defaultColors, ["#000000", "#1F150C", "#412D15", "#E1DCC9"]);
+  assert.deepEqual(defaultColors, ["#F5F2E9", "#FFFCF4", "#C8BA9C", "#30271C"]);
   for (const value of [null, "invalid", '["#fff"]', '["red","red","red","red"]', '{"color":"#000000"}']) assert.deepEqual(parseColors(value), defaultColors);
+  assert.equal(isDark(defaultColors), false);
   assert.equal(isHex("#Ab12ef"), true);
   assert.equal(isHex("url(abc)"), false);
 });
