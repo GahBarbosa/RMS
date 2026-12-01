@@ -1,7 +1,5 @@
 import { proxyApiRequest } from "@/features/identity/api-proxy";
 
-export const runtime = "nodejs";
-
 async function handle(request: Request) {
   // Service bindings exist only inside runtime functions, never next.config/build.
   const backend = process.env.RMS_API_INTERNAL_URL ?? process.env.RMS_API_PROXY_URL

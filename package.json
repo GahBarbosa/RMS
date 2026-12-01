@@ -7,7 +7,8 @@
     "dev:web": "pnpm --dir apps/web dev",
     "build": "pnpm build:api && pnpm build:web",
     "build:api": "pnpm --dir apps/api build",
-    "build:web": "pnpm --dir apps/web build"
+    "build:web": "pnpm --dir apps/web build",
+    "check:vercel": "node scripts/check-vercel.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
