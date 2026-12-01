@@ -327,7 +327,7 @@
 }
 
 /* Square surfaces and controls take precedence over route styles. */
-.rms-viewport :is(div, section, article, aside, fieldset, details, button, input, select, textarea, .ri-card, .waiter-shortcut, .waiter-table-toggle),
+.rms-viewport :is(div, section, article, aside, fieldset, details, button, input, select, textarea, .waiter-shortcut, .waiter-table-toggle),
 .rms-topbar :is(.rms-menu-panel, .rms-back, .rms-menu summary, .ri-theme, .ri-theme button) {
   border-radius: 0 !important;
 }

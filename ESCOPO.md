@@ -478,3 +478,85 @@ Solicitado versionamento das alterações pendentes, incluindo configuração Ve
 ### Investigação da instalação Vercel — 30/11/2026
 
 Estado: parcial. Log fornecido confirma build da API concluído e falha genérica em pnpm install, sem erro causal. Consulta via conexão Vercel bloqueada por autorização da equipe; link de consentimento solicitado, aguardando usuário. Aplicada padronização verificável: packageManager pnpm@12.18.0 na raiz (mesma versão local/web), metadados do gerenciador regenerados no lockfile e installCommand explícito por serviço usando npx --yes pnpm@12.18.0 install --frozen-lockfile para evitar seleção implícita de outra versão. Não afirmada causa remota nem resolução do deploy. Validação executada: instalação somente de lockfile, offline, frozen e sem scripts passou após atualização dos metadados. Nenhuma reinstalação de node_modules, build, deploy ou reinício. Aviso existente: pnpm-workspace.yaml dentro de apps/web ignorado pelo workspace raiz; não alterado nesta tarefa.
+
+### Reprodução limpa da instalação e build — 01/12/2026
+
+Estado: implementado e validado localmente; deploy remoto a conferir. Reproduzido comando npx pnpm@12.18.0 install --frozen-lockfile a partir de apps/web em snapshot Git sem node_modules/.env. Erro real: ERR_PNPM_OUTDATED_LOCKFILE, lockfile local de apps/web ainda incluía next-themes removido do package.json. Corrigido removendo pnpm-workspace.yaml/pnpm-lock.yaml redundantes de apps/web; políticas sharp:false e unrs-resolver:false migradas para workspace raiz. Decisão anterior (fixar somente versão) era insuficiente: validação lockfile-only na raiz não exercitava a instalação pelo diretório de cada serviço.
+
+Instalação completa limpa aprovou dependências e builds nativos. Build API passou com geração dos dois clientes Prisma. Build web revelou configuração runtime=nodejs adicionada ao proxy incompatível com cacheComponents; removida conforme documentação bundled Next (Node já é padrão). Build web repetido passou com tipagem e geração das 18 páginas.
+
+Criado scripts/check-vercel.mjs e comando pnpm check:vercel: snapshot do checkout atual em /tmp, comandos de instalação de ambos os serviços e builds com logs completos; alternativa --install-only. Executado integralmente e aprovado em /tmp/rms-vercel-check-3Fm3me; Node local 26.13.0, pnpm12.18.0, CI=1/VERCEL=1, preparação demo. ESLint da rota e regressão do proxy aprovados; node --check do script e git diff --check aprovados. Não é emulação exata da Vercel: não executado vercel build vinculado, nem validado ambiente remoto/Node da plataforma/bindings. Não houve deploy, alteração em bancos reais ou reinício dos servidores originais. Logs completos em /tmp/rms-vercel-install.log (falha), /tmp/rms-vercel-install-fixed.log e /tmp/rms-vercel-check.log (sucesso).
+
+
+### Auditoria de obsolescência — 01/12/2026
+
+Estado: auditoria implementada; limpeza planejada, sem remoções novas de código/dependências nesta tarefa. Abrangência: scripts da raiz, manifests/lockfile central, configuração Next/Nest/Prisma/Vercel, rotas, grafo estático de imports da aplicação, dependências, assets públicos, seletores CSS, documentação, compatibilidade persistida e testes de template. Preservadas alterações pendentes da reprodução Vercel, incluindo exclusão dos arquivos pnpm redundantes. Auditoria estática não prova ausência de consumidores externos, URLs salvas ou classes construídas em runtime.
+
+**Confirmados como sobras ou documentação desatualizada:**
+
+| Item | Evidência e encaminhamento | Estado |
+| --- | --- | --- |
+| `setup.sh` | Script de scaffolding que recria Next/Nest, adiciona Swagger por sed com padrões antigos, usa instalação/configuração anterior, anuncia /docs não configurado e pnpm dev com DB automático que já não corresponde ao script atual. Substituir por onboarding do repositório; não executar para reparar o projeto atual. | Obsoleto; remoção/substituição planejada |
+| `apps/web/README.md` | Template create-next-app, referência a app/page.tsx sem src e orientação de publicação isolada sem Services. | Obsoleto; reescrita planejada |
+| Abertura de `apps/api/README.md` | Template Nest, badges/doações e orientações Mau coexistem com instruções reais RMS ao final. Consolidar o guia real e separar alternativa de hospedagem. | Parcialmente obsoleto |
+| `apps/web/src/components/ui/resizable.tsx` e dependência `react-resizable-panels` | Único import da biblioteca está no wrapper; nenhum consumidor do wrapper no grafo da aplicação. Workspace vigente usa grid e PanelResizeHandle. Dependência pode sair junto com wrapper, se o componente antigo não for retomado. | Sem uso atual; remoção planejada |
+| `apps/web/public/{next,vercel,globe,file,window}.svg` | Cinco assets do template sem referências em src/documentação examinados; product-placeholder.svg e favicon são usados. | Sem uso interno; remoção planejada |
+| CSS antigo | Seletores workspace-rows, workspace-uniform-row, workspace-size-width/height, ri-grid, ri-profile, checkout-cancel-item e checkout-customer-meta sem referências de classe nos fontes TS/TSX examinados. Há outros candidatos de ops/waiter. Regras mistas com seletores ainda ativos exigem edição seletiva, não exclusão de blocos inteiros. | Limpeza planejada; demais seletores a conferir |
+| Swagger | @nestjs/swagger consta nas dependencies, mas não há SwaggerModule/DocumentBuilder nem decorators Swagger no código atual. setup.sh ainda anuncia /docs. Definir se documentação OpenAPI será implementada ou remover dependência/instruções. | Cadastro instalado sem funcionalidade ativa; decisão a conferir |
+| Hello World | AppController/AppService e testes root unitário/e2e mantêm retorno literal do template. Ainda são registrados e executados, portanto não são código morto; substituir por identificação/health real quando definido. | Template ativo; substituição planejada |
+
+**Legado ainda alcançável e divergências funcionais:**
+
+- `manager-actions.tsx:32` aponta Iniciar atendimento para `/pedidos/novo` sem draftId. `pedidos/novo/page.tsx:12` recusa essa ausência. StartAttendanceButton já cria/salva draft e é o caminho atual reutilizável. Correção prioritária identificada por leitura; não reproduzida no navegador nem alterada nesta auditoria.
+- `/pedidos` é a antiga tela intermediária, ainda consumida por OperationPanel e OrdersFlow; não pode ser simplesmente excluída antes de migrar esses destinos. `/pedidos/novo` é fluxo ativo, não obsoleto.
+- `/operacao/caixa/disponibilidade` mantém página independente e sidebar manual, sem links atuais em src; AvailabilityPanel já está integrado ao workspace. Rota pode ter bookmarks/consumidores externos: consolidar ou retirar só após decidir compatibilidade, preservando CSS compartilhado importado pelo caixa.
+- `@nestjs/mau` e script api deploy=nest deploy correspondem à alternativa de publicação antiga, enquanto o caminho atual é Vercel Services. Não são dependência de negócio; verificar uso operacional antes de retirar. `source-map-support` não tem referência direta no código RMS, mas integra ferramentas/debug Nest: não classificado como remoção segura apenas por grep.
+- `@types/node` usa major20 no web, major24 na API e a validação local recente usou Node26. Alinhar tipos ao runtime escolhido em tarefa própria; divergência não prova erro nem depreciação.
+
+**Itens que não devem ser removidos como obsoletos:** ThemeChoice.tsx/useTheme traduz a paleta para data-theme e continua usado por páginas/toasts; lib/utils.ts não tem consumidor runtime, mas é alias utils do components.json do shadcn; compatibilidade de layout/storage preserva configurações dos operadores; tratamento de extratos antigos e upgrade SQLite preserva dados; DELIVERED não é mais uma ação de entrega, mas enum/filtros continuam lendo dados históricos (API não expõe ação de confirmar entrega); migrations históricas são necessárias para reconstruir/atualizar bancos; PrismaPg, cliente PostgreSQL e SQLite são alternativas ativas; @nestjs/platform-express, rxjs, @prisma/client, ferramentas de tipos/build e tw-animate-css não são lixo por ausência de import TS literal (há uso indireto/framework/CSS). StockPanels/CashShiftOpening e constantes geométricas têm uso dentro do próprio módulo, descartados os falsos positivos do scanner de exports.
+
+**Validação executada nesta auditoria:** TypeScript web com --noUnusedLocals --noUnusedParameters aprovado; API com mesmas flags e tsconfig.build.json aprovado. Grafo de imports e buscas de referências/candidatos CSS executados; candidatos revisados manualmente. pnpm outdated --recursive --format json consultou registry sem instalar nada, retornando exit1 por atualizações disponíveis (não falha de instalação). Foram 29 entradas, nenhuma delas marcada isDeprecated=true; isso não equivale a certificação de todos os pacotes/transitivos. Nenhum teste unitário/e2e, build, migração, verificação visual ou deploy novo executado nesta auditoria. git diff --check aprovado. Não foi feita auditoria de segurança/vulnerabilidades.
+
+**Versões novas encontradas (a conferir, não atualizadas):** Não atualizar automaticamente para dist-tag latest: há major upgrades e Prisma8 RC. Relatório por versão instalada em /tmp/rms-outdated.json; resultado em 01/12/2026:
+
+| Pacote/entrada | Instalada | Latest informado pelo registry |
+| --- | --- | --- |
+| `@nestjs/cli` | 12.0.12 | 12.0.15 |
+| `@nestjs/observe` | 0.3.25 | 0.3.29 |
+| `@nestjs/schematics` | 12.0.13 | 12.0.17 |
+| `@nestjs/swagger` | 12.1.1 | 12.1.3 |
+| `@tailwindcss/turbopack` | 4.3.3 | 4.3.5 |
+| `@types/react` | 19.3.0 | 19.3.3 |
+| `oxlint-tsgolint` | 7.0.2006 | 7.0.2009 |
+| `react` | 19.3.0 | 19.3.1 |
+| `react-dom` | 19.3.0 | 19.3.1 |
+| `shadcn` | 4.23.0 | 4.23.1 |
+| `tailwindcss` | 4.3.3 | 4.3.5 |
+| `@nestjs/common` | 12.4.2 | 12.6.3 |
+| `@nestjs/core` | 12.4.2 | 12.6.3 |
+| `@nestjs/platform-express` | 12.4.2 | 12.6.3 |
+| `@nestjs/testing` | 12.4.2 | 12.6.3 |
+| `lucide-react` | 1.73.0 | 1.84.0 |
+| `oxlint` | 1.93.0 | 1.96.0 |
+| `pnpm` | 12.18.0 | 12.25.1 |
+| `prettier` | 3.9.10 | 3.10.1 |
+| `react-resizable-panels` | 4.24.0 | 4.27.0 |
+| `vite` | 8.3.7 | 8.4.0 |
+| `@types/node@20.19.43 (dev)` | 20.19.43 | 26.6.11 |
+| `@types/node@24.19.2 (dev)` | 24.19.2 | 26.6.11 |
+| `@vitest/coverage-v8` | 4.1.12 | 5.1.2 |
+| `eslint` | 9.39.5 | 10.16.0 |
+| `prisma` | 7.10.1 | 8.0.0-rc.36 |
+| `typescript@5.9.3 (dev)` | 5.9.3 | 7.0.2 |
+| `typescript@6.0.3 (dev)` | 6.0.3 | 7.0.2 |
+| `vitest` | 4.1.12 | 5.1.2 |
+
+### Limpeza aprovada e consolidação do atendimento — 01/12/2026
+
+Estado: implementado. Decisão anterior: /pedidos como tela inicial e /pedidos/novo com draftId. Nova decisão do usuário: remover /pedidos das rotas e adequar acessos. Rota vigente é /operacao/garcom/atendimento?draftId=UUID, sob layout com acesso de garçom/gerente, sem redirects da árvore antiga. StartAttendanceButton cria/salva draft e gera URL compartilhada; gerente e fila de preparo usam o mesmo botão. Estados de draft ausente e atendimento concluído iniciam novo draft diretamente; retorno de atendimento já confirmado vai ao painel do garçom. OrdersFlow recebe key=draftId para reiniciar estado corretamente ao iniciar outro atendimento na mesma página. Breadcrumb atualizado; busca não encontrou /pedidos nos fontes runtime.
+
+Removidos setup.sh de scaffolding, wrapper resizable sem consumidores, dependência react-resizable-panels, cinco SVGs de template, dependência @nestjs/swagger não configurada e AppService de Hello World. Endpoint raiz da API preservado como identificação RMS/api (não é healthcheck de banco); testes ajustados. READMEs reescritos/consolidados para instalação/demo/PostgreSQL atuais e Vercel Services; onboarding antigo de encerramento/portaria/equipe corrigido. CSS morto removido seletivamente, preservando regras compartilhadas e dados/configurações antigos. Mau, source-map-support e página independente de disponibilidade permanecem por terem sido classificados a conferir, não como remoções confirmadas.
+
+Correção da auditoria: workspace-size-width/height eram falso positivo de busca literal, pois PanelResizeHandle monta esses nomes dinamicamente. Mantidos os controles e CSS; não são obsoletos. lib/utils alias shadcn, migrações, DELIVERED histórico e adapters de paleta/storage preservados.
+
+Validação executada: lockfile central atualizado sem reinstalar node_modules original; instalação frozen limpa dos dois serviços passou. pnpm check:vercel completo aprovou build API e frontend com 17 páginas em cópia /tmp/rms-vercel-check-QG3O4q. Última limpeza CSS foi copiada para a mesma cópia e build web repetido, aprovado. TypeScript API e tipagem do web no build limpo aprovados; no checkout original, tsc encontrou somente artefatos antigos de .next apontando a rotas removidas, não alterados para não interferir no ambiente local. ESLint dos componentes TS/TSX alterados e Oxlint API aprovados. Suíte API 224 testes/26 arquivos, frontend 16 arquivos e integração HTTP do endpoint raiz com SQLite temporário aprovados. Servidor Next temporário na porta3300 confirmou /pedidos e /pedidos/novo retornando404 e nova rota com draftId retornando200; encerrado após teste. Não foi possível teste visual pela aba existente: localhost3000 recusou conexão. Clique de gerente/garçom foi revisado no código compartilhado, não declarado como interação visual testada. Sem deploy, reinício de servidores do checkout original ou alterações no banco real. git diff --check aprovado.

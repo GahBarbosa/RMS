@@ -11,6 +11,7 @@ import {
 
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { StartAttendanceButton } from "./StartAttendanceButton";
 import {
   getDraftSnapshot,
   saveDraft,
@@ -561,9 +562,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
       <main className="order-page">
         <h1>Atendimento não encontrado</h1>
         <p>O rascunho pode ter expirado ou não existir nesta sessão.</p>
-        <button onClick={() => router.push("/pedidos")}>
-          Iniciar novo atendimento
-        </button>
+        <StartAttendanceButton>Iniciar novo atendimento</StartAttendanceButton>
       </main>
     );
   }
@@ -572,7 +571,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
     return (
       <main className="order-page">
         <h1>Atendimento já confirmado</h1>
-        <button onClick={() => router.push("/pedidos")}>
+        <button onClick={() => router.push("/operacao/garcom")}>
           Voltar
         </button>
       </main>
@@ -1234,12 +1233,7 @@ export default function OrdersFlow({ draftId }: { draftId: string }) {
             <strong>{money(draftTotal)}</strong>
           </div>
 
-          <button
-            className="order-primary"
-            onClick={() => router.push("/pedidos")}
-          >
-            Novo atendimento
-          </button>
+          <StartAttendanceButton className="order-primary">Novo atendimento</StartAttendanceButton>
         </section>
       )}
     </main>

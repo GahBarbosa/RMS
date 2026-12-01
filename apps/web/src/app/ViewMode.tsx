@@ -28,8 +28,7 @@ const routes: Record<string, [label: string, parent?: string]> = {
   "/operacao/caixa": ["Caixa", "/operacao"],
   "/operacao/gerente": ["Gerente", "/operacao"],
   "/operacao/estoque": ["Estoque", "/operacao"],
-  "/pedidos": ["Pedidos", "/operacao/garcom"],
-  "/pedidos/novo": ["Novo pedido", "/operacao/garcom"],
+  "/operacao/garcom/atendimento": ["Novo atendimento", "/operacao/garcom"],
 };
 
 function Navigation({ back = false }: { back?: boolean }) {

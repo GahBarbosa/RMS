@@ -13,8 +13,6 @@
   color: var(--ui-text);
   background: radial-gradient(ellipse at 100% 100%, var(--ui-surface), transparent 70%), var(--ui-surface);
 }
-.ri-brand { display: flex; align-items: center; gap: .75rem; font-weight: 700; }
-.ri-brand span { display: grid; place-items: center;  min-width: 3rem; height: 2.5rem; padding-inline: .45rem; border-radius: .7rem; background: var(--ui-primary); color: var(--ui-text); }
 .ri-hero p { max-width: 9ch; font-size: clamp(2.8rem, 7vw, 7rem); line-height: .98; font-weight: 650; letter-spacing: -.07em; }
 .ri-login-content { align-self: center; width: min(100% - 3rem, 25rem); margin: 3rem auto; }
 .ri-shell h1 { font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.1; letter-spacing: -.06em; font-weight: 700; }
@@ -29,16 +27,8 @@
 .ri-secondary { border: 1px solid var(--ui-border); background: var(--ui-surface); }
 .ri-shell :focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 3px; }
 .ri-shell [role=alert] { color: var(--ui-text); }
-.ri-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 5vw, 5rem); background: var(--ui-surface); border-bottom: 1px solid var(--ui-border); }
 .ri-content { width: min(100% - 2rem, 76rem); margin: auto; padding-block: clamp(2rem, 6vw, 5rem); }
-.ri-profile { color: var(--ui-text); font-weight: 650; margin-bottom: .5rem; }
 .ri-content h2 { font-size: 1.3rem; font-weight: 700; margin: 2rem 0 1rem; }
-.ri-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
-.ri-card { display: block; border: 1px solid var(--ui-border); background: var(--ui-surface); border-radius: 1rem; padding: 1.25rem; min-height: 9rem; }
-.ri-card:hover { background: var(--ui-hover); }
-.ri-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: .45rem; }
-.ri-card p { color: var(--ui-muted); }
-.ri-arrow { float: right; color: var(--ui-text); }
 .ri-employees { margin-top: 2rem; padding: 1.25rem; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 1rem; }
 .ri-employees h2 { margin-top: 0; }
 .ri-employees .ri-form { max-width: 32rem; }
@@ -49,20 +39,19 @@
   .ri-hero { padding: 1.25rem; gap: 1.5rem; }
   .ri-hero p { max-width: none; font-size: 2rem; }
 }
-.ri-header-actions, .ri-theme { display: flex; align-items: center; gap: .4rem; }
-.ri-header { flex-wrap: wrap; }
+.ri-theme { display: flex; align-items: center; gap: .4rem; }
 .ri-login-content > .ri-theme { margin-bottom: 1.5rem; }
 .ri-theme { width: fit-content; border: 1px solid var(--ui-border); border-radius: .65rem; padding: .2rem; }
 .ri-theme button { min-height: 36px; padding-inline: .7rem; border-radius: .45rem; cursor: pointer; }
 .ri-theme button[aria-pressed="true"] { background: var(--ui-primary); color: var(--ui-text); }
 .ri-shell[data-theme="dark"] { color-scheme: dark; background: var(--ui-bg); color: var(--ui-text); }
-.ri-shell[data-theme="dark"] :is(.ri-header, .ri-card, .ri-employees, .ri-secondary, .ri-form input:not([type=checkbox])) { background: var(--ui-bg); border-color: var(--ui-border); }
-.ri-shell[data-theme="dark"] .ri-card:hover { background: var(--ui-hover); }
-.ri-shell[data-theme="dark"] :is(.ri-profile, .ri-arrow, .ri-card p, .ri-login-content > p) { color: var(--ui-muted); }
+.ri-shell[data-theme="dark"] :is(.ri-employees, .ri-secondary, .ri-form input:not([type=checkbox])) { background: var(--ui-bg); border-color: var(--ui-border); }
+.ri-shell[data-theme="dark"] .ri-login-content > p { color: var(--ui-muted); }
 .ri-shell[data-theme="dark"] :is(.ri-primary, .ri-theme button[aria-pressed="true"]) { background: var(--ui-primary); color: var(--ui-text); }
 .ri-shell[data-theme="dark"] [role=alert] { color: var(--ui-text); }
 .ri-access-link { display: inline-grid; place-items: center; margin-top: 1.5rem; }
 .waiter-table-state {display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 20px;font-size:13px;flex-wrap:wrap;}
 .waiter-table-state small {display:block;font-size:11px;color:var(--ui-muted);margin-top:4px;}
-.waiter-table-state button {font-size:12px;padding:8px 0;cursor:pointer;}.waiter-table-state button:disabled {opacity:.45;cursor:not-allowed;}
+.waiter-table-state button {font-size:12px;padding:8px 0;cursor:pointer;}
+.waiter-table-state button:disabled {opacity:.45;cursor:not-allowed;}
 .waiter-table-toggle[data-status=CLEANING] {border-color:var(--ui-muted);border-style:dashed;}

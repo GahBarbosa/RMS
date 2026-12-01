@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { StartAttendanceButton } from "@/features/orders/StartAttendanceButton";
 import Image from "next/image";
 import { OperationsLink } from "@/features/identity/OperationsLink";
 import { useEffect, useRef, useState } from "react";
@@ -102,7 +103,7 @@ export function OperationPanel({ area, embedded = false }: { area: string; embed
   return <section className={embedded ? "ops-page manager-embedded-operation" : "ops-page"}>
     {!embedded && <header className="ops-header">
       <div>{area === "preparo" ? <Link href="/operacao/garcom">← Garçom</Link> : <OperationsLink />}<h1>{config?.title ?? "Área indisponível"}</h1></div>
-      {loaded && area === "preparo" && <Link className="ops-cta" href="/pedidos">Novo pedido</Link>}
+      {loaded && area === "preparo" && <StartAttendanceButton className="ops-cta">Novo pedido</StartAttendanceButton>}
     </header>}
     {(loadError || actionError) && <p role="alert" className="ops-error">{loadError || actionError}</p>}
     {!loaded && loadError && <Link href="/login">Entrar com outra conta</Link>}

@@ -2,6 +2,7 @@
 
 import { MenuPanel } from "@/features/menu/MenuPanel";
 import Link from "next/link";
+import { StartAttendanceButton } from "@/features/orders/StartAttendanceButton";
 import { BookOpen, CalendarDays, DoorOpen, Users, TableProperties, Wine, ChefHat, Utensils } from "lucide-react";
 import type { WorkspaceAction } from "@/features/workspace/Workspace";
 import { stockActions } from "@/features/stock/StockPanels";
@@ -29,6 +30,6 @@ export function managerActions(): WorkspaceAction[] {
     ...stockActions(),
     { id: "bar", title: "Produção do bar", group: "Produção", icon: <Wine />, content: () => <OperationPanel area="bar" embedded /> },
     { id: "kitchen", title: "Produção da cozinha", group: "Produção", icon: <ChefHat />, content: () => <OperationPanel area="cozinha" embedded /> },
-    { id: "waiter", title: "Atendimento do garçom", group: "Atendimento", icon: <Utensils />, content: () => <nav className="manager-waiter-actions"><Link href="/pedidos/novo">Iniciar atendimento</Link><Link href="/operacao/garcom/mesas">Mesas e comandas</Link><Link href="/operacao/preparo">Acompanhar preparo</Link><Link href="/operacao/garcom/comandas">Finalizar comanda avulsa</Link></nav> },
+    { id: "waiter", title: "Atendimento do garçom", group: "Atendimento", icon: <Utensils />, content: () => <nav className="manager-waiter-actions"><StartAttendanceButton>Iniciar atendimento</StartAttendanceButton><Link href="/operacao/garcom/mesas">Mesas e comandas</Link><Link href="/operacao/preparo">Acompanhar preparo</Link><Link href="/operacao/garcom/comandas">Finalizar comanda avulsa</Link></nav> },
   ];
 }

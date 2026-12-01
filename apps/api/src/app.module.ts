@@ -12,7 +12,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { ServiceSessionsModule } from './features/service-sessions/service-sessions.module.js';
 
 import { IdentityModule } from './features/identity/identity.module.js';
@@ -37,6 +36,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     IdentityModule,
   ],
   controllers: [MenuController, CashDrawerController, CashShiftController, DailyCountController, CustomersController, AppController, OperationsController, AvailabilityController, CheckoutController, ScheduleController],
-  providers: [MenuService, AppService, ScheduleService, CashShiftService, CashDrawerService],
+  providers: [MenuService, ScheduleService, CashShiftService, CashDrawerService],
 })
 export class AppModule {}

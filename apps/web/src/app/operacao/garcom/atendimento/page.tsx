@@ -13,7 +13,7 @@ function NewOrderContent() {
     return <p>Identificador do atendimento não informado.</p>;
   }
 
-  return <OrdersFlow draftId={draftId} />;
+  return <OrdersFlow key={draftId} draftId={draftId} />;
 }
 
 export default function NewOrderPage() {

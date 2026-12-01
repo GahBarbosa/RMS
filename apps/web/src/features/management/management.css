@@ -8,3 +8,4 @@
 .workspace-panel-content .dashboard-team-layout { grid-template-columns: minmax(0, 1fr); }
 .workspace-panel-content .dashboard-team .dashboard-section-heading { margin-bottom: 16px; }
 .workspace-shell [data-state=collapsed] .manager-area-links { display: none; }
+.manager-waiter-actions > button {text-align:left;font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;}

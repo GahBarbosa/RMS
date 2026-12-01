@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
+import { attendanceUrl } from "./attendance-route";
 import { createDraft, saveDraft } from "./draft-storage";
 import { notifyApiError } from "@/features/feedback/api-feedback";
 
@@ -15,7 +16,7 @@ export function StartAttendanceButton({ children, className }: { children: React
     try {
       const draft = createDraft();
       saveDraft(draft);
-      router.push("/pedidos/novo?draftId=" + draft.id);
+      router.push(attendanceUrl(draft.id));
     } catch (cause) {
       pending.current = false; setBusy(false);
       notifyApiError("draft", cause);

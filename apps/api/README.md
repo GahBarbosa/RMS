@@ -1,156 +1,28 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# RMS API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend NestJS do RMS. Persistência PostgreSQL para operação e SQLite temporário no modo demonstrativo. O escopo central fica em [ESCOPO.md](../../ESCOPO.md).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Ambiente local
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ pnpm install
-```
-
-## Compile and run the project
-
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
-```
-
-## Run tests
-
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-
-## Fluxo de pedidos local
-
-A partir da raiz do monorepo, copie `.env.example` para `.env` se ainda não tiver um arquivo de configuração. A URL padrão usa o PostgreSQL do Docker Compose.
+Use Node 24+ e pnpm 12.18.0 na raiz do monorepo. Copie `.env.example` para `.env` somente se o arquivo ainda não existir. O exemplo ativa `RMS_DEMO_MODE=true`: a API prepara SQLite com dados fictícios e perfis selecionáveis no login.
 
 ```sh
-docker compose up -d --wait postgres
-pnpm install
+pnpm install --frozen-lockfile
 pnpm --filter api db:generate
-pnpm --filter api db:migrate
-pnpm --filter api db:seed
 pnpm dev
 ```
 
-A API expõe `GET /catalog`, `GET /tables` e `POST /service-sessions`.
-O seed carrega os produtos e mesas de demonstração. Uma mesa com atendimento
-aberto aparece como ocupada. O encerramento de atendimentos ainda não faz parte
-do fluxo.
+Para operação em PostgreSQL, defina `RMS_DEMO_MODE=false` e uma DATABASE_URL válida; então execute:
 
-Para rodar os testes de persistência, aplique a migration e o seed em um banco
-de teste e forneça a URL em `TEST_DATABASE_URL` ao rodar
-`pnpm --filter api test:e2e`.
+```sh
+docker compose up -d --wait postgres
+pnpm --filter api db:migrate
+pnpm --filter api db:seed
+```
 
-O fluxo do garçom consulta `GET /open-tabs/:number` antes de selecionar
-uma comanda. O seed disponibiliza as comandas abertas 101, 102 e 103
-para demonstração. A operação de abertura pela portaria será implementada
-com o fluxo próprio da portaria.
+O seed PostgreSQL deve ser usado apenas no banco local de desenvolvimento. Para integrações, use um banco de teste com TEST_DATABASE_URL e as flags específicas descritas nas seções abaixo.
+
+GET `/` identifica o serviço como `{ "name": "RMS", "service": "api" }`, sem verificar saúde do banco. A API expõe catálogo, mesas e confirmação transacional em POST `/service-sessions`. A portaria abre comandas; o garçom consulta GET `/open-tabs/:number` antes de lançar pedidos. Fechamento, pagamentos, transferência e limpeza das mesas já fazem parte do fluxo atual.
 
 ## Funcionários e acesso
 
@@ -166,8 +38,7 @@ unset RMS_MANAGER_USERNAME RMS_MANAGER_PASSWORD
 
 Para redefinir a senha, execute o mesmo comando com o usuário do gerente existente. A redefinição encerra as sessões desse gerente.
 
-Acesse `/login` e use o painel `/operacao` para cadastrar funcionários
-com uma ou mais funções.
+Acesse `/login` e use Cadastro de equipe no painel `/operacao/gerente` para cadastrar funcionários com uma ou mais funções.
 
 
 ### Turnos do caixa
@@ -271,3 +142,9 @@ Para a demo: `RMS_DEMO_MODE=true`, `RMS_DEMO_DB_PATH=/tmp/rms-portfolio-demo.db`
 Teste Services pela raiz com `vercel dev` (ou `vercel dev -L` para modo local). Esse comando inicializa os dois serviços e injeta o binding. A configuração foi preparada sem publicação e sem substituir os servidores locais já abertos. A CLI Vercel não estava disponível neste ambiente para executar essa validação; testes do proxy usam transporte simulado.
 
 Instalação em Services: ambos os serviços fixam `npx --yes pnpm@12.18.0 install --frozen-lockfile`, alinhado ao `packageManager` da raiz e do web. O lockfile contém os metadados desse gerenciador; atualize-os com a mesma versão de pnpm se alterar o packageManager. Não use um override genérico `pnpm install` para forçar uma versão diferente na plataforma.
+
+### Reproduzir instalação/build em cópia limpa
+
+Pela raiz, execute `pnpm check:vercel`. O comando copia os arquivos versionados e novos não ignorados pelo Git para uma pasta temporária (sem .env, bancos/node_modules ignorados), executa os installCommand de ambos os serviços e depois os buildCommand, com saída completa no terminal. Para somente instalação: `pnpm check:vercel --install-only`. Mantém os artefatos em /tmp para diagnóstico e não altera os builds ou servidores do checkout original. Usa a versão de Node do terminal e modo demo para a preparação do build; não realiza migrations nem acessa PostgreSQL. Não substitui `vercel build` com a configuração do projeto vinculada e não emula bindings, permissões ou infraestrutura da Vercel.
+
+O monorepo tem apenas um `pnpm-workspace.yaml` e um `pnpm-lock.yaml`, ambos na raiz. Não recrie esses arquivos dentro de `apps/web`: uma instalação iniciada nessa pasta passa a usar outro workspace/lockfile e pode falhar mesmo quando a instalação na raiz passa.

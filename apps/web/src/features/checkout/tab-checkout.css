@@ -2,7 +2,6 @@
 .checkout-statement .checkout-identity h2,
 .checkout-modal .checkout-statement .checkout-identity h2 { margin: 0; font-size: clamp(28px, 4vw, 32px); font-weight: 400; letter-spacing: -.035em; line-height: 1.3; color: var(--ui-text); }
 .checkout-statement .checkout-identity h2 strong { font-weight: 600; }
-.checkout-statement .checkout-identity .checkout-customer-meta { margin: 6px 0 0; font-size: 12px; color: var(--ui-muted); }
 .checkout-statement .ri-form .checkout-payment-methods,
 .checkout-modal .checkout-statement .ri-form .checkout-payment-methods { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0; margin: 0; border: 0; }
 .checkout-statement .checkout-payment-methods legend { font-size: 12px; font-weight: 400; color: var(--ui-muted); margin-bottom: 6px; }
@@ -41,11 +40,10 @@
 .checkout-statement .checkout-item-trigger:hover { color: var(--ui-muted); }
 .checkout-item-details { padding: 12px 0; font-size: 12px; color: var(--ui-muted); }
 .checkout-item-details p { margin-bottom: 8px; }
-.checkout-cancel-item { margin-top: 12px; }
-.checkout-cancel-item label, .checkout-partial-amount { display: grid; gap: 8px; font-size: 12px; }
-.checkout-cancel-item input, .checkout-partial-amount input { min-height: 40px; background: var(--ui-bg); border: 1px solid var(--ui-border); padding: 8px; color: var(--ui-text); }
-.checkout-cancel-item button, .checkout-statement .checkout-text-action { min-height: 32px; padding: 4px 0; background: transparent; border: 0; font-size: 11px; font-weight: 400; color: var(--ui-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.checkout-cancel-item button:hover, .checkout-text-action:hover { color: var(--ui-text); }
+.checkout-partial-amount { display: grid; gap: 8px; font-size: 12px; }
+.checkout-partial-amount input { min-height: 40px; background: var(--ui-bg); border: 1px solid var(--ui-border); padding: 8px; color: var(--ui-text); }
+.checkout-statement .checkout-text-action { min-height: 32px; padding: 4px 0; background: transparent; border: 0; font-size: 11px; font-weight: 400; color: var(--ui-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.checkout-text-action:hover { color: var(--ui-text); }
 .checkout-statement button:disabled { opacity: .5; cursor: default; }
 .checkout-payment-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .checkout-payment-heading h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--ui-text); }
