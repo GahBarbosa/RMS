@@ -5,12 +5,12 @@
     "dev": "concurrently \"pnpm dev:api\" \"pnpm dev:web\"",
     "dev:api": "pnpm --dir apps/api start:dev",
     "dev:web": "pnpm --dir apps/web dev",
-
     "build": "pnpm build:api && pnpm build:web",
     "build:api": "pnpm --dir apps/api build",
-    "build:web": "pnpm --dir apps/web build" 
+    "build:web": "pnpm --dir apps/web build"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
-  }
+  },
+  "packageManager": "pnpm@12.18.0"
 }

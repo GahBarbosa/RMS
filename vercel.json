@@ -5,7 +5,8 @@
       "root": "apps/api",
       "framework": "nestjs",
       "entrypoint": "src/main.ts",
-      "buildCommand": "pnpm build"
+      "buildCommand": "pnpm build",
+      "installCommand": "npx --yes pnpm@12.18.0 install --frozen-lockfile"
     },
     "web": {
       "root": "apps/web",
@@ -18,10 +19,16 @@
           "format": "url",
           "env": "RMS_API_INTERNAL_URL"
         }
-      ]
+      ],
+      "installCommand": "npx --yes pnpm@12.18.0 install --frozen-lockfile"
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ]
 }

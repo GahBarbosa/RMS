@@ -269,3 +269,5 @@ Não cadastre `RMS_API_INTERNAL_URL`: a Vercel injeta essa variável. Remova con
 Para a demo: `RMS_DEMO_MODE=true`, `RMS_DEMO_DB_PATH=/tmp/rms-portfolio-demo.db` (opcional) e uma `RMS_DEMO_SESSION_SECRET` exclusiva. Para dados reais: `RMS_DEMO_MODE=false` e `DATABASE_URL` PostgreSQL de produção. SQLite em `/tmp` continua temporário e separado por instância. Use Node 24 ou superior compatível com a plataforma.
 
 Teste Services pela raiz com `vercel dev` (ou `vercel dev -L` para modo local). Esse comando inicializa os dois serviços e injeta o binding. A configuração foi preparada sem publicação e sem substituir os servidores locais já abertos. A CLI Vercel não estava disponível neste ambiente para executar essa validação; testes do proxy usam transporte simulado.
+
+Instalação em Services: ambos os serviços fixam `npx --yes pnpm@12.18.0 install --frozen-lockfile`, alinhado ao `packageManager` da raiz e do web. O lockfile contém os metadados desse gerenciador; atualize-os com a mesma versão de pnpm se alterar o packageManager. Não use um override genérico `pnpm install` para forçar uma versão diferente na plataforma.
