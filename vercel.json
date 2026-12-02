@@ -6,7 +6,8 @@
       "framework": "nestjs",
       "entrypoint": "src/main.ts",
       "buildCommand": "pnpm build",
-      "installCommand": "npx --yes pnpm@12.18.0 install --frozen-lockfile"
+      "installCommand": "npx --yes pnpm@12.18.0 install --frozen-lockfile",
+      "outputDirectory": "."
     },
     "web": {
       "root": "apps/web",

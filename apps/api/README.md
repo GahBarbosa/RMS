@@ -148,3 +148,9 @@ Instalação em Services: ambos os serviços fixam `npx --yes pnpm@12.18.0 insta
 Pela raiz, execute `pnpm check:vercel`. O comando copia os arquivos versionados e novos não ignorados pelo Git para uma pasta temporária (sem .env, bancos/node_modules ignorados), executa os installCommand de ambos os serviços e depois os buildCommand, com saída completa no terminal. Para somente instalação: `pnpm check:vercel --install-only`. Mantém os artefatos em /tmp para diagnóstico e não altera os builds ou servidores do checkout original. Usa a versão de Node do terminal e modo demo para a preparação do build; não realiza migrations nem acessa PostgreSQL. Não substitui `vercel build` com a configuração do projeto vinculada e não emula bindings, permissões ou infraestrutura da Vercel.
 
 O monorepo tem apenas um `pnpm-workspace.yaml` e um `pnpm-lock.yaml`, ambos na raiz. Não recrie esses arquivos dentro de `apps/web`: uma instalação iniciada nessa pasta passa a usar outro workspace/lockfile e pode falhar mesmo quando a instalação na raiz passa.
+
+### Empacotamento ESM no Vercel Services
+
+O serviço api usa `entrypoint: src/main.ts` e `outputDirectory: "."`. Mantenha essa combinação: o builder Services pode reaproveitar dist/main.js e movê-lo para a raiz da função, separando-o do package.json ESM e das dependências do workspace. O sintoma é FUNCTION_INVOCATION_FAILED com Cannot use import statement outside a module, mesmo com nest build aprovado. A configuração força o empacotamento da entrada fonte e gera o handler ESM no contexto do serviço. Referência: https://github.com/vercel/vercel/issues/17651.
+
+`pnpm check:vercel` valida instalação e compilação, mas não substitui a verificação do artefato do builder. Nesta correção também foi executado @vercel/backends10.0.0 em /tmp, materializado seu conjunto de arquivos e iniciada a função resultante com SQLite temporário para testar login e leitura do catálogo/mesas.
