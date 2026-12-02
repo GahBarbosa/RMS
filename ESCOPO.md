@@ -601,3 +601,8 @@ Validação executada: instalação frozen em cópia limpa aprovada após desati
 ### Acesso direto à demonstração pela home — 02/12/2026
 
 Implementado: o botão “Explorar o sistema” abre `/login?demo=1` em outra aba, com seleção dos perfis e dados fictícios no navegador. Antes apontava ao login normal. A aba separada inicializa o modo demonstrativo sem substituir a sessão operacional da aba atual. Validação: conferido o destino no código e executado ESLint da página; sem build ou novo deploy nesta tarefa.
+
+
+### Publicação da demonstração no navegador — 02/12/2026
+
+Estado: publicado. Commit `02c47b2` enviado a `origin/main`; deploy de produção `dpl_AJeJoz4U7e2T54oF7QSnU4b8LUM2` atingiu READY, com alias `https://rms-dun-nine.vercel.app`. No navegador público, `/login` exibiu aviso de dados locais e sete perfis demonstrativos; seleção de Lucas Demo entrou em `/operacao/caixa` e exibiu suas ferramentas. Não repetidos pagamentos ou todos os fluxos em produção nesta publicação. Nenhum banco operacional alterado. Esta evidência substitui a pendência de publicação registrada na migração para localStorage; as falhas de invocação do backend descritas acima pertencem à arquitetura anterior, removida da demo.
