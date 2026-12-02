@@ -9,3 +9,5 @@
 body:has(.demo-ribbon) { --rms-demo-height: 32px; }
 .demo-ribbon { height:32px; box-sizing:border-box;flex-wrap:nowrap; }
 .demo-ribbon strong {white-space:nowrap;}.demo-ribbon>span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.demo-reset {font:inherit;font-size:10px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer;margin-left:auto;background:transparent;border:0;color:inherit;}

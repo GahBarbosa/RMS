@@ -1,7 +1,7 @@
 import { readApiResponse } from "./response-body";
 import { notifyApiError, notifyApiSuccess } from "@/features/feedback/api-feedback";
 import { setPaletteUser } from "@/features/appearance/palette-store";
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { apiFetch } from "./api-transport.ts";
 
 export const roleNames = {
   MANAGER: "Gerente",
@@ -19,7 +19,7 @@ export type Employee = { id: string; name: string; username: string; roles: Role
 export async function apiRequest<T>(path: string, method = "GET", body?: object): Promise<T> {
   let status: number | undefined;
   try {
-    const response = await fetch(`${apiUrl}/${path}`, {
+    const response = await apiFetch(path, {
       method, credentials: "include", cache: "no-store",
       ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });

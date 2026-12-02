@@ -1,10 +1,10 @@
 # RMS API
 
-Backend NestJS do RMS. Persistência PostgreSQL para operação e SQLite temporário no modo demonstrativo. O escopo central fica em [ESCOPO.md](../../ESCOPO.md).
+Backend NestJS do RMS. Persistência PostgreSQL para operação local. A demonstração pública roda no navegador com localStorage e não chama esta API. O escopo central fica em [ESCOPO.md](../../ESCOPO.md).
 
 ## Ambiente local
 
-Use Node 24+ e pnpm 12.18.0 na raiz do monorepo. Copie `.env.example` para `.env` somente se o arquivo ainda não existir. O exemplo ativa `RMS_DEMO_MODE=true`: a API prepara SQLite com dados fictícios e perfis selecionáveis no login.
+Use Node 24+ e pnpm 12.18.0 na raiz do monorepo. Copie `.env.example` para `.env` somente se o arquivo ainda não existir. A API usa DATABASE_URL para conectar ao PostgreSQL do Docker. Nenhuma variável de modo demonstração é necessária.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -12,7 +12,7 @@ pnpm --filter api db:generate
 pnpm dev
 ```
 
-Para operação em PostgreSQL, defina `RMS_DEMO_MODE=false` e uma DATABASE_URL válida; então execute:
+Com uma DATABASE_URL válida, prepare o PostgreSQL local:
 
 ```sh
 docker compose up -d --wait postgres
@@ -74,83 +74,20 @@ Produto recebe nome, descrição, imagem (URL HTTP/HTTPS ou caminho local), pre�
 
 Integração com rollback: `RMS_MENU_DB_TEST=1 pnpm --filter api exec vitest run --config vitest.config.e2e.ts test/menu.e2e-spec.ts`.
 
-### Demonstração pública com SQLite
+## Disponibilidade das mesas
 
-Modo explícito para portfólio, sem PostgreSQL e sem senha. Ative **no backend**:
+GET `/tables` inclui mesas vazias e seu estado disponível, ocupado ou aguardando limpeza. O garçom pode liberar uma mesa sem comandas abertas ou marcar ocupação manual. O último fechamento inicia limpeza de cinco minutos; transferência inicia dois minutos na origem. A liberação automática é calculada nas consultas após o prazo, sem tarefa de sincronização cloud. Uma mesa com comanda aberta não pode ser liberada; a transferência atualiza o atendimento usado pelos pedidos do bar/cozinha.
 
-```env
-RMS_DEMO_MODE=true
-RMS_WEB_ORIGINS=https://seu-frontend.vercel.app
-# Opcional; na Vercel somente /tmp é gravável:
-RMS_DEMO_DB_PATH=/tmp/rms-portfolio-demo.db
-# Opcional, exclusivamente para sessões públicas de demonstração:
-RMS_DEMO_SESSION_SECRET=chave-exclusiva-deste-ambiente-demo
-```
+## Demonstração pública no navegador
 
-`NODE_ENV=production` sozinho **não** ativa a demonstração. `DATABASE_URL` é ignorada pelo backend em modo demo; PostgreSQL continua sendo o modo normal. Não existe fallback automático em caso de falha do banco. Seeds PostgreSQL e bootstrap do gerente são bloqueados em demonstração. Não execute migrations PostgreSQL para preparar SQLite.
+A demonstração em hosts *.vercel.app usa exclusivamente localStorage para dados e sessionStorage para o perfil da aba. Não usa cookies da API nem exige banco ou variáveis RMS_DEMO_*. O SQLite e os endpoints demo da API foram removidos.
 
-No projeto do **frontend**, configure:
+No desenvolvimento local, o frontend usa esta API com PostgreSQL e login por senha. Para explorar a demonstração localmente de forma explícita, abra /login?demo=1; a escolha dura apenas naquela aba. Feche a aba para voltar ao uso normal da API. O aviso da demo permite restaurar os dados fictícios sem afetar PostgreSQL ou preferências visuais.
 
-```env
-NEXT_PUBLIC_API_URL=/api
-RMS_API_PROXY_URL=https://endereco-publico-do-backend
-```
+## Vercel
 
-O rewrite `/api/*` mantém os cookies HttpOnly/Secure/SameSite=Strict no domínio do frontend. Isso evita depender de cookies entre sites diferentes; não é necessário enfraquecer SameSite para usar a demo. `RMS_API_PROXY_URL` aponta para a raiz da API NestJS, sem `/api` ao final. O modo atual de publicação usa um projeto Vercel Services na raiz do monorepo; veja a configuração abaixo. Publicar apenas o Next isoladamente não publica o Nest automaticamente. Configure as variáveis em cada ambiente Production/Preview que vai demonstrar. Use Node 24 ou superior no backend.
+O vercel.json na raiz publica somente o frontend. O serviço api e o binding entre serviços foram retirados da demonstração; NestJS/PostgreSQL permanecem disponíveis para desenvolvimento local. O frontend mantém o proxy /api para uso local ou para hospedagem própria da API, com RMS_API_PROXY_URL opcional. Não há fallback para localStorage quando uma API real falha: a escolha de transporte é explícita pelo host da demonstração ou preview local.
 
-Preparação após instalar dependências:
+## Verificação isolada
 
-```bash
-pnpm --filter api db:generate
-```
-
-O build da API já gera os dois clientes Prisma. Para desenvolvimento, prepare antes de `pnpm dev`; não precisa executar migration/seed SQLite manualmente. A primeira inicialização do backend cria o arquivo vazio, o schema e os fixtures na mesma transação. O arquivo é identificado por metadados e não é re-semeado a cada login. Versões conhecidas com migração aditiva são atualizadas sem apagar dados; arquivos desconhecidos ou versões sem migração são recusados. Para reiniciar uma demo, aponte `RMS_DEMO_DB_PATH` para **outro arquivo novo**, nunca para banco operacional. Sem caminho informado, usa `/tmp/rms-demo-<hash-do-schema>.db`.
-
-Dados iniciais: sete perfis fixos (gerente, caixa, portaria, garçom, bar, cozinha e estoque), cinco produtos com personalizações, mesas do salão/mezanino/deck, três clientes fictícios, comandas 101–103 abertas, uma mesa com pedidos nas filas de cozinha/bar, duas gavetas, turno fictício do caixa aberto, itens de estoque, fechamentos recentes 104–105 (um no fiado) e compromisso operacional na agenda. O valor e o turno da demo são fictícios, sem representar contagem real. O modo normal mantém as regras de abertura. Produtos usam as fotos remotas de exemplo do catálogo, portanto as fotos dependem de acesso à internet.
-
-GET `/identity/demo` só divulga os sete perfis fictícios quando o banco conectado é SQLite demonstrativo; em modo normal retorna `{ "enabled": false }`. POST `/identity/demo-login` recebe `employeeId` desses perfis e emite cookie de oito horas. Apenas esses IDs são elegíveis à entrada por seleção; funcionários criados na demonstração não ganham automaticamente acesso sem senha. Tokens demonstrativos não são aceitos como sessões PostgreSQL. Na demo, a sessão é assinada e não depende do arquivo local de outra instância; logout remove o cookie do navegador, mas não revoga cópias do token público até expirar. O ambiente é público para exploração, nunca para dados reais.
-
-**Limitação importante na Vercel:** arquivos em `/tmp` pertencem a uma única instância, podem desaparecer e não são compartilhados. Uma sessão pode continuar reconhecida em outra instância, mas pedidos, pagamentos e alterações dessa instância podem divergir ou reiniciar. A interface avisa isso. SQLite local em Vercel Functions **não oferece uma demo com estado global persistente**. Para demonstração consistente entre vários dispositivos, hospede a API com disco persistente ou defina posteriormente um banco compartilhado; o frontend pode continuar na Vercel.
-
-O schema SQLite é gerado do schema principal por `prisma/demo/prepare.ts`; UUIDs/datas nativos são adaptados e os arrays `Employee.roles`/`ScheduleEntry.sectors` são armazenados como JSON. O adaptador traduz os filtros `mode: insensitive` do PostgreSQL para LIKE do SQLite (case folding básico, sem equivalência Unicode completa). Índices parciais de atendimento/gavetas/operador preservam as exclusividades principais. As regras de domínio e DTOs permanecem os mesmos. Ao mudar o schema principal, execute novamente `db:generate`.
-
-Teste sem Docker/PostgreSQL, com SQLite temporário descartado ao final:
-
-```bash
-pnpm --filter api exec vitest run --config vitest.config.e2e.ts test/demo-sqlite.e2e-spec.ts
-```
-
-### Ocupação e limpeza das mesas
-
-`GET /tables` retorna `status` efetivo FREE, OCCUPIED ou CLEANING e `availableAt` quando há prazo. O estado considera atendimento ativo antes de qualquer expiração. Depois do último encerramento da mesa, aguarda limpeza por cinco minutos; após transferência do atendimento, a origem aguarda dois minutos. O backend considera a mesa disponível ao atingir o prazo, mesmo sem cron/job ou nova gravação; consultas periódicas das interfaces refletem a mudança. Limpeza bloqueia novo pedido e recebimento de transferência até liberação manual ou prazo.
-
-`PATCH /tables/:id/status` recebe `{ "status": "FREE" }` ou `{ "status": "OCCUPIED" }`, exclusivo garçom/gerente. FREE limpa o prazo, mas é recusado com comandas ativas; OCCUPIED registra ocupação manual sem prazo. A transferência em `PATCH /tables/:id/attendance` preserva os vínculos de comandas/itens e muda a referência da mesa do lote no KDS. Não confundir esses estados com reservas de agenda, cuja integração operacional completa segue pendente.
-
-A atualização SQLite para os campos de limpeza reconhece a versão imediatamente anterior e adiciona as colunas sem resetar fixtures ou dados; o arquivo padrão anterior pode ser reaproveitado em vez de criar um novo arquivo pelo hash.
-
-
-## Vercel Services (configuração preparada, confirmação pendente)
-
-Use a raiz do repositório como Root Directory do projeto Vercel. `vercel.json` define `web` (Next.js) e `api` (NestJS com `src/main.ts`), cada um com seu build `pnpm build`. O build da API gera ambos os clientes Prisma e o schema demo antes de compilar. Não execute migrations de produção durante builds de previews.
-
-Roteamento proposto: `/(.*)` → `web`. `/api/*` é uma Route Handler Node do Next que remove `/api` e encaminha para a API interna usando o binding `RMS_API_INTERNAL_URL` em runtime. O browser usa `/api` por padrão; cookies, método, query, corpo e status são preservados. A API não tem rewrite público direto. Apenas `web` chama `api`; o binding não dispensa as permissões/login existentes.
-
-Não cadastre `RMS_API_INTERNAL_URL`: a Vercel injeta essa variável. Remova configurações antigas de `NEXT_PUBLIC_API_URL` que apontem para localhost/outro deployment; deixe ausente ou `/api`. Remova `RMS_API_PROXY_URL` na Vercel Services: permanece apenas como alternativa para hospedagem independente. Fora da Vercel, o proxy local usa `http://localhost:3001`, sem mudar o `pnpm dev` existente.
-
-Para a demo: `RMS_DEMO_MODE=true`, `RMS_DEMO_DB_PATH=/tmp/rms-portfolio-demo.db` (opcional) e uma `RMS_DEMO_SESSION_SECRET` exclusiva. Para dados reais: `RMS_DEMO_MODE=false` e `DATABASE_URL` PostgreSQL de produção. SQLite em `/tmp` continua temporário e separado por instância. Use Node 24 ou superior compatível com a plataforma.
-
-Teste Services pela raiz com `vercel dev` (ou `vercel dev -L` para modo local). Esse comando inicializa os dois serviços e injeta o binding. A configuração foi preparada sem publicação e sem substituir os servidores locais já abertos. A CLI Vercel não estava disponível neste ambiente para executar essa validação; testes do proxy usam transporte simulado.
-
-Instalação em Services: ambos os serviços fixam `npx --yes pnpm@12.18.0 install --frozen-lockfile`, alinhado ao `packageManager` da raiz e do web. O lockfile contém os metadados desse gerenciador; atualize-os com a mesma versão de pnpm se alterar o packageManager. Não use um override genérico `pnpm install` para forçar uma versão diferente na plataforma.
-
-### Reproduzir instalação/build em cópia limpa
-
-Pela raiz, execute `pnpm check:vercel`. O comando copia os arquivos versionados e novos não ignorados pelo Git para uma pasta temporária (sem .env, bancos/node_modules ignorados), executa os installCommand de ambos os serviços e depois os buildCommand, com saída completa no terminal. Para somente instalação: `pnpm check:vercel --install-only`. Mantém os artefatos em /tmp para diagnóstico e não altera os builds ou servidores do checkout original. Usa a versão de Node do terminal e modo demo para a preparação do build; não realiza migrations nem acessa PostgreSQL. Não substitui `vercel build` com a configuração do projeto vinculada e não emula bindings, permissões ou infraestrutura da Vercel.
-
-O monorepo tem apenas um `pnpm-workspace.yaml` e um `pnpm-lock.yaml`, ambos na raiz. Não recrie esses arquivos dentro de `apps/web`: uma instalação iniciada nessa pasta passa a usar outro workspace/lockfile e pode falhar mesmo quando a instalação na raiz passa.
-
-### Empacotamento ESM no Vercel Services
-
-O serviço api usa `entrypoint: src/main.ts` e `outputDirectory: "."`. Mantenha essa combinação: o builder Services pode reaproveitar dist/main.js e movê-lo para a raiz da função, separando-o do package.json ESM e das dependências do workspace. O sintoma é FUNCTION_INVOCATION_FAILED com Cannot use import statement outside a module, mesmo com nest build aprovado. A configuração força o empacotamento da entrada fonte e gera o handler ESM no contexto do serviço. Referência: https://github.com/vercel/vercel/issues/17651.
-
-`pnpm check:vercel` valida instalação e compilação, mas não substitui a verificação do artefato do builder. Nesta correção também foi executado @vercel/backends10.0.0 em /tmp, materializado seu conjunto de arquivos e iniciada a função resultante com SQLite temporário para testar login e leitura do catálogo/mesas.
+Execute pnpm check:vercel na raiz para instalar e compilar o frontend em uma cópia temporária sem .env/node_modules do checkout. Não publica nem testa o PostgreSQL. Para a API, use pnpm build:api, os testes unitários e as integrações PostgreSQL com TEST_DATABASE_URL/flags específicas. A API gera apenas o cliente Prisma PostgreSQL.

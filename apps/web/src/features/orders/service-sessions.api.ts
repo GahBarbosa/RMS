@@ -2,7 +2,7 @@ import { notifyApiError, notifyApiSuccess } from "../feedback/api-feedback.ts";
 import type { CreateServiceSessionDto } from "./create-service-session.dto";
 import type { Product, RestaurantTable } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { apiFetch } from "../identity/api-transport.ts";
 
 type CatalogRow = Omit<Product, "category" | "ingredients" | "modifierGroups" | "description"> & {
   category: { name: string };
@@ -33,7 +33,7 @@ export type CreateServiceSessionResponse = {
 export async function getCatalog(signal: AbortSignal): Promise<Product[]> {
   let status: number | undefined;
   try {
-    const response = await fetch(`${API_URL}/catalog`, { signal, credentials: "include" });
+    const response = await apiFetch("catalog", { signal, credentials: "include" });
     status = response.status;
     if (!response.ok) throw new Error("Não foi possível carregar o catálogo.");
     const rows: CatalogRow[] = await response.json();
@@ -54,7 +54,7 @@ export async function getCatalog(signal: AbortSignal): Promise<Product[]> {
 export async function getTables(): Promise<RestaurantTable[]> {
   let status: number | undefined;
   try {
-    const response = await fetch(`${API_URL}/tables`, { cache: "no-store", credentials: "include" });
+    const response = await apiFetch("tables", { cache: "no-store", credentials: "include" });
     status = response.status;
     if (!response.ok) throw new Error("Não foi possível carregar as mesas.");
     return await response.json();
@@ -67,7 +67,7 @@ export async function getTables(): Promise<RestaurantTable[]> {
 export async function createServiceSession(dto: CreateServiceSessionDto): Promise<CreateServiceSessionResponse> {
   let status: number | undefined;
   try {
-    const response = await fetch(`${API_URL}/service-sessions`, {
+    const response = await apiFetch("service-sessions", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -93,7 +93,7 @@ export async function createServiceSession(dto: CreateServiceSessionDto): Promis
 export async function verifyOpenTab(number: string) {
   let status: number | undefined;
   try {
-    const response = await fetch(`${API_URL}/open-tabs/${encodeURIComponent(number)}`, { cache: "no-store", credentials: "include" });
+    const response = await apiFetch(`open-tabs/${encodeURIComponent(number)}`, { cache: "no-store", credentials: "include" });
     status = response.status;
     if (response.status === 404) throw new Error("Comanda não está aberta na portaria.");
     if (!response.ok) throw new Error("Não foi possível consultar a comanda.");
@@ -107,7 +107,7 @@ export type OpenTab = { number: string; customerName: string | null };
 export async function getOpenTabs(signal: AbortSignal): Promise<OpenTab[]> {
   let status: number | undefined;
   try {
-    const response = await fetch(API_URL + "/open-tabs", { signal, cache: "no-store", credentials: "include" });
+    const response = await apiFetch("open-tabs", { signal, cache: "no-store", credentials: "include" });
     status = response.status;
     if (!response.ok) throw new Error("Não foi possível carregar as comandas abertas.");
     return await response.json();

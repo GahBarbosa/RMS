@@ -1,4 +1,4 @@
-import { requirePostgresMode } from './env.ts';
+import './env.ts';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
 import { hashPassword } from '../src/features/identity/passwords.ts';
@@ -15,7 +15,6 @@ if (
   );
 }
 
-requirePostgresMode();
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });

@@ -31,8 +31,9 @@ export default function LoginPage() {
         <p>{demo.mode === 'demo' ? 'Escolha uma função para conhecer o sistema.' : 'Acesse sua área de trabalho.'}</p>
         {demo.mode === 'loading' && <p role="status">Verificando ambiente…</p>}
         {demo.mode === 'error' && <p role="alert">Não foi possível consultar o ambiente. Recarregue a página para tentar novamente.</p>}
+        {demo.error && <p role="alert">{demo.error}</p>}
         {demo.mode === 'demo' && <>
-          <div className="demo-login-notice"><strong>AMBIENTE DE DEMONSTRAÇÃO · SQLITE</strong><p>Usuários, clientes e pedidos são fictícios. A entrada não exige senha. Dados e alterações podem ser reiniciados e não são compartilhados entre instâncias do servidor.</p><p>Não use para operação real nem informe dados pessoais reais. O caixa demonstrativo já possui um turno aberto para explorar os recebimentos.</p></div>
+          <div className="demo-login-notice"><strong>AMBIENTE DE DEMONSTRAÇÃO · NESTE NAVEGADOR</strong><p>Usuários, clientes e pedidos são fictícios. A entrada não exige senha. As alterações ficam salvas neste navegador e não são compartilhadas entre dispositivos.</p><p>Não use para operação real nem informe dados pessoais reais. O caixa demonstrativo já possui um turno aberto para explorar os recebimentos.</p></div>
           <div className="demo-profiles" aria-label="Perfis de demonstração">{demo.employees.map((profile) => <button key={profile.id} type="button" disabled={busy} onClick={async () => {
             if (busy) return; setBusy(true); setError('');
             try { await identityRequest('demo-login', 'POST', { employeeId: profile.id }); const employee = await identityRequest<Employee>('me'); router.replace(landingPath(employee.roles)); }

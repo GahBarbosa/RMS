@@ -16,7 +16,7 @@ for (const file of files) {
   cpSync(source, destination);
 }
 console.log(`Cópia isolada: ${target}\nNode ${process.version}; não copia .env, bancos ou node_modules ignorados pelo Git.`);
-const env = { ...process.env, CI: "1", VERCEL: "1", NEXT_TELEMETRY_DISABLED: "1", RMS_DEMO_MODE: "true" };
+const env = { ...process.env, CI: "1", VERCEL: "1", NEXT_TELEMETRY_DISABLED: "1" };
 delete env.NODE_ENV;
 for (const [name, service] of Object.entries(config.services)) {
   const cwd = resolve(target, service.root);
